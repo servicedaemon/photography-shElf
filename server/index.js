@@ -68,13 +68,13 @@ app.listen(PORT, '127.0.0.1', () => {
   console.log('');
 });
 
-// Graceful shutdown — close exiftool process
-process.on('SIGINT', async () => {
-  await exiftool.end();
+// Graceful shutdown — close exiftool, but never wait on it forever.
+// Electron's SIGKILL backstop (electron/server-process.js) is a timer in
+// the main process, which exits right after quitting, so it never fires.
+// If exiftool.end() stalled, this server outlived the app as an orphan.
+async function shutdown() {
+  await Promise.race([exiftool.end(), new Promise((r) => setTimeout(r, 1500))]);
   process.exit(0);
-});
-
-process.on('SIGTERM', async () => {
-  await exiftool.end();
-  process.exit(0);
-});
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
