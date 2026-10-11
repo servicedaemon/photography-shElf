@@ -2,6 +2,9 @@
 // rejects / unsorted / edited) when the user is inside a shoot's sub-folder,
 // so they can jump between folders without going back to the welcome screen.
 //
+// Chips are also drop targets (v1.6): drag photos from the grid onto
+// "Keeps" and the files move there on disk, with ⌘Z to put them back.
+//
 // Hosts the "Empty Rejects" action — moves reject-folder images to the system
 // Trash via Electron IPC. Falls back gracefully in a pure-browser preview.
 //
@@ -9,6 +12,8 @@
 // avoid any chance of injection via folder names.
 
 import { bus, EVENTS } from './events.js';
+import { getDraggedFilenames, removeImages } from './grid.js';
+import { flush as flushMarks } from './mark-queue.js';
 
 let navEl = null;
 let currentSource = '';
@@ -16,6 +21,7 @@ let loadSourceFn = null;
 let currentCtx = null; // cached last shoot-context response
 let inFlightAbort = null; // cancels previous fetch on rapid refresh
 let refreshTimer = null; // debounce
+let landedRole = null; // chip to pulse on its next render, after a drop
 
 const FOLDER_ORDER = ['unsorted', 'keeps', 'favorites', 'rejects', 'edited'];
 const FOLDER_LABEL = {
@@ -35,6 +41,7 @@ export function initShootNav(onLoadSource) {
     scheduleRefresh();
   });
   bus.on(EVENTS.REFRESH, scheduleRefresh);
+  bus.on(EVENTS.PHOTOS_MOVED, scheduleRefresh);
 }
 
 // Debounced to avoid the double-fetch when MODE_CHANGED + REFRESH fire together.
@@ -108,6 +115,7 @@ function render(ctx) {
     const btn = document.createElement('button');
     btn.className = 'shoot-chip';
     if (k === currentSub) btn.classList.add('active');
+    if (k === landedRole) btn.classList.add('drop-landed');
 
     const label = document.createElement('span');
     label.className = 'shoot-chip-label';
@@ -122,6 +130,9 @@ function render(ctx) {
       if (k === currentSub) return;
       if (loadSourceFn) loadSourceFn(s.path);
     });
+    // Moves only make sense between sibling folders, so the active chip
+    // and a shoot-root view (currentSub null) don't take drops.
+    if (currentSub && k !== currentSub) makeDropTarget(btn, k);
     chipsRow.appendChild(btn);
   }
   inner.appendChild(chipsRow);
@@ -144,8 +155,97 @@ function render(ctx) {
     inner.appendChild(empty);
   }
 
+  landedRole = null;
   navEl.appendChild(inner);
   navEl.classList.add('visible');
+}
+
+function makeDropTarget(btn, role) {
+  btn.classList.add('shoot-chip-droppable');
+  let depth = 0; // dragenter/leave fire for child spans too
+  btn.addEventListener('dragenter', (e) => {
+    if (!getDraggedFilenames()) return;
+    e.preventDefault();
+    depth++;
+    btn.classList.add('drop-hover');
+  });
+  btn.addEventListener('dragover', (e) => {
+    if (!getDraggedFilenames()) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  btn.addEventListener('dragleave', () => {
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) btn.classList.remove('drop-hover');
+  });
+  btn.addEventListener('drop', (e) => {
+    const filenames = getDraggedFilenames();
+    depth = 0;
+    btn.classList.remove('drop-hover');
+    if (!filenames) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveTo(role, filenames);
+  });
+}
+
+async function moveTo(role, filenames) {
+  const source = currentSource;
+  // Land any K/F/X marks still in the debounce window first, so they're
+  // recorded (and undoable) before the files leave this folder.
+  await flushMarks();
+  let data;
+  try {
+    const res = await fetch('/api/move-to-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source, filenames, role }),
+    });
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  } catch (e) {
+    bus.emit(EVENTS.TOAST, { message: `Could not move: ${e.message}`, type: 'error' });
+    return;
+  }
+  const moved = filenames.filter((f) => !data.errors.some((err) => err.filename === f));
+  // The grid only changes if the user is still looking at the source
+  // folder (they may have switched while the request was in flight).
+  const stillHere = source === currentSource;
+  if (moved.length > 0 && stillHere) {
+    removeImages(moved);
+    landedRole = role; // the count refresh re-renders the chip; pulse it then
+    bumpChipCounts(role, moved.length);
+  }
+  if (moved.length > 0) {
+    const label = FOLDER_LABEL[role];
+    bus.emit(EVENTS.PHOTOS_MOVED, { count: moved.length, label });
+    bus.emit(EVENTS.TOAST, {
+      message: `Moved ${moved.length} photo${moved.length === 1 ? '' : 's'} to ${label} · ⌘Z to undo`,
+      type: 'success',
+    });
+  }
+  if (data.renamed?.length) {
+    bus.emit(EVENTS.TOAST, {
+      message: `${data.renamed.length} renamed with a -2 suffix (name already in ${FOLDER_LABEL[role]})`,
+    });
+  }
+  if (data.errors.length) {
+    bus.emit(EVENTS.TOAST, {
+      message: `${data.errors.length} could not move: ${data.errors[0].error}`,
+      type: 'error',
+    });
+  }
+}
+
+// Update the source + destination chip counts right away so they move in
+// step with the grid; the debounced shoot-context refresh confirms them.
+function bumpChipCounts(role, n) {
+  if (!currentCtx?.siblings) return;
+  const from = currentCtx.siblings[currentCtx.currentSub];
+  const to = currentCtx.siblings[role];
+  if (from) from.count = Math.max(0, from.count - n);
+  if (to) to.count += n;
+  render(currentCtx);
 }
 
 async function emptyRejects(rejectSibling) {

@@ -158,3 +158,41 @@ export function createElf(container, pose = 'idle', pixelSize = 4) {
 
   return { setPose, destroy, render };
 }
+
+// Painted elf — the hand-painted character from the "Ode to a Black Hole"
+// music video. Used for the big moments (welcome, loading, converting,
+// sorted, empty); the pixel elf keeps the header corner, where her
+// reactive mark-poses live. Files are in client/public/elf/.
+const PAINTED_POSES = ['wave', 'click', 'channel', 'cheer', 'asleep', 'hang'];
+const PAINTED_ALT = {
+  wave: 'The Shelf elf waving hello',
+  click: 'The Shelf elf peering into her lantern',
+  channel: 'The Shelf elf working her lantern, eyes closed',
+  cheer: 'The Shelf elf cheering',
+  asleep: 'The Shelf elf asleep',
+  hang: 'The Shelf elf looking worried',
+};
+
+export function createPaintedElf(container, pose = 'wave', height = 140) {
+  const img = document.createElement('img');
+  img.className = 'painted-elf';
+  img.src = `/elf/${pose}.webp`;
+  img.alt = PAINTED_ALT[pose] || 'The Shelf elf';
+  img.draggable = false;
+  img.style.height = `${height}px`;
+  container.replaceChildren(img);
+  container.classList.add('painted-elf-host');
+
+  // Same easter egg as the pixel elf: click to see her other poses.
+  let i = PAINTED_POSES.indexOf(pose);
+  container.addEventListener('click', () => {
+    i = (i + 1) % PAINTED_POSES.length;
+    const next = PAINTED_POSES[i];
+    img.src = `/elf/${next}.webp`;
+    img.alt = PAINTED_ALT[next];
+    img.classList.remove('painted-elf-hop');
+    void img.offsetWidth; // restart the hop on rapid clicks
+    img.classList.add('painted-elf-hop');
+  });
+  return img;
+}

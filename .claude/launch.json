@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "shelf",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "PORT=23714 npx concurrently -n server,vite -c blue,magenta \"node server/index.js\" \"vite --port 5173 --strictPort\""],
       "port": 5173
     }
   ]

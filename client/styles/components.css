@@ -711,6 +711,64 @@
   transform: scale(0.95);
 }
 
+/* ─── Painted Elf ───────────────────────────────────────────────────── */
+/* The hand-painted elf from the music video. She floats a little, as if
+   held up by her lantern light; the warm glow echoes the safelight amber. */
+
+.painted-elf-host {
+  display: inline-flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.painted-elf {
+  display: block;
+  width: auto;
+  user-select: none;
+  filter: drop-shadow(0 6px 18px rgba(224, 168, 46, 0.16));
+  animation: painted-elf-float 4.2s ease-in-out infinite;
+  transition: transform var(--transition-fast);
+}
+
+.painted-elf-host:hover .painted-elf {
+  transform: scale(1.04);
+}
+
+.painted-elf.painted-elf-hop {
+  animation:
+    painted-elf-hop 0.42s var(--ease-out),
+    painted-elf-float 4.2s ease-in-out 0.42s infinite;
+}
+
+@keyframes painted-elf-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@keyframes painted-elf-hop {
+  0% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -14px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painted-elf,
+  .painted-elf.painted-elf-hop {
+    animation: none;
+  }
+}
+
 /* ─── Empty state ────────────────────────────────────────────────────── */
 
 #app-empty {
@@ -936,7 +994,14 @@
 
 #shoot-nav {
   display: none;
-  background: var(--bg-glass-soft);
+  /* Sticky under the header (v1.6): the folder chips are drop targets,
+     so they have to stay reachable from anywhere in a long shoot. */
+  position: sticky;
+  top: var(--header-height);
+  z-index: 99;
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
   border-bottom: 1px solid var(--hairline);
   padding: 8px 20px;
 }
@@ -1023,6 +1088,43 @@
 .shoot-chip.active .shoot-chip-count {
   color: var(--amber);
   background: rgba(224, 168, 46, 0.12);
+}
+
+/* Drag-to-folder (v1.6). While photos are being dragged, chips that can
+   take them get a dashed invitation; hovering lights one up like the
+   active chip; after a drop the chip pulses once as its count updates. */
+body.photo-dragging .shoot-chip-droppable {
+  border-style: dashed;
+  border-color: rgba(224, 168, 46, 0.45);
+  color: var(--tan);
+}
+
+.shoot-chip.drop-hover {
+  border-style: solid;
+  background: rgba(224, 168, 46, 0.16);
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 0 14px rgba(224, 168, 46, 0.3);
+  transform: translateY(-1px) scale(1.06);
+}
+
+.shoot-chip.drop-landed {
+  animation: chip-landed 0.6s var(--ease-out);
+}
+
+.shoot-chip.drop-landed .shoot-chip-count {
+  color: var(--amber);
+}
+
+@keyframes chip-landed {
+  0% {
+    transform: scale(1.12);
+    box-shadow: 0 0 18px rgba(224, 168, 46, 0.45);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(224, 168, 46, 0);
+  }
 }
 
 .shoot-chip-danger {

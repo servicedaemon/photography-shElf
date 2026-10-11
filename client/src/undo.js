@@ -8,6 +8,9 @@ export function initUndo() {
   toastsEl = document.getElementById('toasts');
 
   bus.on(EVENTS.UNDO, handleUndo);
+  // Modules without a direct import (shoot-nav, ingest, grid) toast via
+  // the bus. Nothing listened before 1.6, so their messages were dropped.
+  bus.on(EVENTS.TOAST, ({ message, type }) => showToast(message, type));
 }
 
 async function handleUndo() {
@@ -15,7 +18,14 @@ async function handleUndo() {
     const res = await fetch('/api/undo', { method: 'POST' });
     const data = await res.json();
 
-    if (data.ok) {
+    if (data.ok && data.requested && data.restored < data.requested) {
+      // Some photos' original spots were taken since the move; those stay.
+      showToast(
+        `Put back ${data.restored} of ${data.requested} — the rest have a new file in their old spot`,
+        'error',
+      );
+      bus.emit(EVENTS.REFRESH);
+    } else if (data.ok) {
       showToast(
         `Undid ${data.action} (${data.restored} image${data.restored !== 1 ? 's' : ''})`,
         'undo',

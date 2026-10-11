@@ -5,6 +5,9 @@ import fs from 'fs';
 import { getState, setState, pushUndo, popUndo, getConfig } from '../lib/state.js';
 import { validateFilename, VALID_FILENAME } from '../lib/validate.js';
 import { normalizeSubfolderRole } from '../lib/stages.js';
+import { getOrder, setOrder } from '../lib/order.js';
+import { movePhoto, revertMoves } from '../lib/move.js';
+import { uniqueDest } from '../lib/unique-dest.js';
 
 export const sortingRoutes = Router();
 
@@ -91,8 +94,7 @@ sortingRoutes.post('/sort', async (req, res) => {
   if (!safeName) return res.status(400).json({ error: 'Invalid name' });
 
   const config = getConfig();
-  const libraryRoot =
-    config.libraryRoot || path.join(os.homedir(), 'Pictures', 'Shelf');
+  const libraryRoot = config.libraryRoot || path.join(os.homedir(), 'Pictures', 'Shelf');
 
   const shootDir = path.join(libraryRoot, safeName);
   // Uppercase subfolder names (v1.4.2+). The forgiving normalizer accepts
@@ -243,27 +245,34 @@ export function findExistingSubfolder(parent, canonicalRole) {
   return null;
 }
 
-// Pure helper: pick a destination path that doesn't already exist by
-// appending `-2`, `-3`, … before the extension. Exposed for tests.
-export function uniqueDest(dir, filename) {
-  const candidate = path.join(dir, filename);
-  if (!fs.existsSync(candidate)) return candidate;
-
-  const ext = path.extname(filename);
-  const stem = path.basename(filename, ext);
-  for (let n = 2; n < 10000; n++) {
-    const next = path.join(dir, `${stem}-${n}${ext}`);
-    if (!fs.existsSync(next)) return next;
-  }
-  // Fall through if 10000 collisions exist — astonishing, just overwrite.
-  return candidate;
-}
+// uniqueDest lives in lib/unique-dest.js (shared with lib/move.js);
+// re-exported here for existing callers and tests.
+export { uniqueDest };
 
 // Undo last action
 sortingRoutes.post('/undo', (req, res) => {
   const entry = popUndo();
   if (!entry) {
     return res.json({ ok: false, message: 'Nothing to undo' });
+  }
+
+  // Drag-to-folder moves: put the files back, and restore the marks they
+  // carried in the source folder.
+  if (entry.action === 'move') {
+    // Counts photos (not sidecars) that actually went back; a slot
+    // reoccupied since the move is left alone rather than overwritten.
+    const restored = revertMoves(entry.moves);
+    const state = getState(entry.source);
+    Object.assign(state, entry.previousStatuses);
+    setState(entry.source, state);
+    // Hand-placed photos go back to their spot, not just alphabetically.
+    if (entry.previousOrder?.length) setOrder(entry.source, entry.previousOrder);
+    return res.json({
+      ok: true,
+      restored,
+      requested: entry.filenames.length,
+      action: 'move',
+    });
   }
 
   const state = getState(entry.source);
@@ -501,6 +510,98 @@ sortingRoutes.post('/move-to-shoot', async (req, res) => {
   res.json({ moved, destFolder, unsortedDir, errors: errors.length > 0 ? errors : [] });
 });
 
+// POST /api/order
+// Body: { source, order: [filenames] }
+// Saves the drag-to-reorder arrangement for one folder.
+sortingRoutes.post('/order', (req, res) => {
+  const { source, order } = req.body || {};
+  if (!source || !Array.isArray(order) || !order.every(validateFilename)) {
+    return res.status(400).json({ error: 'source and a list of filenames required' });
+  }
+  setOrder(path.resolve(source), order);
+  res.json({ ok: true });
+});
+
+// POST /api/move-to-folder
+// Body: { source, filenames: [...], role: 'keeps'|'favorites'|'rejects'|'unsorted'|'edited' }
+// Drag-to-folder: moves photos from one of a shoot's folders into a
+// sibling folder of the same shoot. Unlike sort-in-place this ignores
+// marks entirely; the drop IS the decision. Marks the files carried are
+// cleared (they meant "move me", and now they've moved) but kept in the
+// undo entry so ⌘Z puts everything back exactly.
+sortingRoutes.post('/move-to-folder', (req, res) => {
+  const { source, filenames, role } = req.body || {};
+  if (!source || !Array.isArray(filenames) || filenames.length === 0) {
+    return res.status(400).json({ error: 'source and filenames required' });
+  }
+  if (!filenames.every(validateFilename)) {
+    return res.status(400).json({ error: 'Invalid filename in list' });
+  }
+  const canonical = normalizeSubfolderRole(String(role || ''));
+  if (!canonical) return res.status(400).json({ error: 'Unknown folder role' });
+
+  const sourcePath = path.resolve(source);
+  if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isDirectory()) {
+    return res.status(404).json({ error: 'Source not found' });
+  }
+  // Only between sibling folders of one shoot, so a drop can never send
+  // files somewhere the user didn't see on screen.
+  if (normalizeSubfolderRole(path.basename(sourcePath)) === null) {
+    return res.status(400).json({ error: 'Source is not a shoot folder' });
+  }
+  const shootRoot = path.dirname(sourcePath);
+  const targetDir =
+    findExistingSubfolder(shootRoot, canonical) || path.join(shootRoot, canonical.toUpperCase());
+  if (path.resolve(targetDir) === sourcePath) {
+    return res.json({ moved: 0, targetDir, errors: [] });
+  }
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const state = getState(sourcePath);
+  const order = getOrder(sourcePath);
+  const movedNames = [];
+  const moves = [];
+  const previousStatuses = {};
+  const renamed = [];
+  const errors = [];
+
+  for (const filename of filenames) {
+    try {
+      const result = movePhoto(sourcePath, filename, targetDir);
+      moves.push(...result.moves);
+      movedNames.push(filename);
+      if (result.finalName !== filename) renamed.push(filename);
+      if (state[filename] !== undefined) {
+        previousStatuses[filename] = state[filename];
+        delete state[filename];
+      }
+    } catch (e) {
+      errors.push({ filename, error: e.message });
+    }
+  }
+
+  if (movedNames.length > 0) {
+    setState(sourcePath, state);
+    if (order.length) {
+      const gone = new Set(movedNames);
+      setOrder(
+        sourcePath,
+        order.filter((f) => !gone.has(f)),
+      );
+    }
+    pushUndo({
+      action: 'move',
+      source: sourcePath,
+      filenames: movedNames,
+      previousStatuses,
+      previousOrder: order,
+      moves,
+    });
+  }
+
+  res.json({ moved: movedNames.length, targetDir, renamed, errors });
+});
+
 // GET /api/shoot-context?source=/path
 // Detects whether the source is inside an existing shoot (its parent folder
 // has standard sibling sub-folders like keeps/, rejects/, unsorted/, Favorites/).
@@ -718,9 +819,7 @@ sortingRoutes.post('/sort-in-place', (req, res) => {
     // legacy in-place mode (no targetShoot), keep the strict pre-1.3.5
     // behavior of erroring on collision so users notice when something
     // unusual happened inside their own shoot.
-    const dest = targetShoot
-      ? uniqueDest(targetDir, filename)
-      : path.join(targetDir, filename);
+    const dest = targetShoot ? uniqueDest(targetDir, filename) : path.join(targetDir, filename);
     try {
       if (!targetShoot && fs.existsSync(dest)) {
         errors.push({ filename, error: 'destination already has a file with this name' });

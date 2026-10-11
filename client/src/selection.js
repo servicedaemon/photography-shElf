@@ -25,6 +25,9 @@ let selectionRange = null; // { start, end } inclusive, or null
 export function initSelection() {
   bus.on(EVENTS.SELECT, handleSelect);
   bus.on('select:favorite', ({ index }) => toggleFavorite(index));
+  // Reorders and drag-outs change which photo sits at each index, so an
+  // index-based range would now point at the wrong photos. Drop it.
+  bus.on(EVENTS.GRID_REORDERED, clearSelection);
   bus.on(EVENTS.MODE_CHANGED, () => {
     selectionAnchor = -1;
     if (selectionRange !== null) {

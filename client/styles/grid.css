@@ -400,3 +400,84 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* ─── Drag and drop (v1.6) ─────────────────────────────────────────── */
+
+.card.dragging {
+  opacity: 0.32;
+  transform: scale(0.96);
+}
+
+/* Insertion marker: an amber safelight bar on the side the photos will
+   land, and the card leans away to make room. Inside the card because
+   .card clips overflow. */
+.card.drop-before::after,
+.card.drop-after::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  z-index: 6;
+  background: var(--amber);
+  box-shadow: 0 0 12px rgba(224, 168, 46, 0.7);
+  pointer-events: none;
+}
+.card.drop-before::after {
+  left: 0;
+}
+.card.drop-after::after {
+  right: 0;
+}
+.card.drop-before {
+  transform: translateX(6px);
+}
+.card.drop-after {
+  transform: translateX(-6px);
+}
+
+/* Photos dragged into another folder fade down and out. */
+.card.card-leaving {
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out);
+  opacity: 0;
+  transform: scale(0.9) translateY(-6px);
+  pointer-events: none;
+}
+
+/* The drag image: snapshotted once by the browser, then removed. Sits
+   off-screen so it never flashes in the layout. */
+.drag-ghost {
+  position: fixed;
+  top: -1000px;
+  left: -1000px;
+  width: 96px;
+  height: 72px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 2px var(--amber),
+    0 8px 20px rgba(0, 0, 0, 0.5);
+  background: var(--bg-card);
+}
+.drag-ghost img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.drag-ghost-count {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--badge-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}

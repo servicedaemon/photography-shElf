@@ -65,9 +65,10 @@ It is not a RAW developer — Lightroom (or Capture One, or Photoshop) is. It's 
 - **Sort to Folders** — creates a per-shoot folder under your library root with `UNSORTED/KEEPS/FAVORITES/REJECTS` subfolders. Set the library root once via `File → Set Library Root…` (defaults to `~/Pictures/Shelf/`).
 - **Sort in Place** — inside an existing shoot, sort routes leftovers into that shoot's existing folders, not a new bundle.
 - **Shoot folder navigator** — chip row shows all siblings (Unsorted / Keeps / Favorites / Rejects / Edited) with counts; click to jump.
+- **Drag and drop** — drag photos to reorder the grid (saved per folder, files never renamed), or drop them on a folder chip to move them there on disk, XMP sidecars and all. `⌘Z` undoes.
 - **Move to Shoot** — select a range, move it to another shoot (existing or new), lands as `unsorted/`.
 - **Empty Rejects** — one click moves reject photos to the system Trash. Recoverable until you empty it.
-- **DNG conversion** — bundled `dnglab` support turns CR3/NEF/etc. into lossless DNG for Lightroom compatibility.
+- **DNG conversion** — `dnglab` turns CR3/NEF/etc. into lossless DNG for Lightroom compatibility. If Adobe DNG Converter is installed, Shelf uses it for formats dnglab can't read (Nikon High Efficiency NEFs).
 - **Edit in Lightroom** — one-click handoff opens your Favorites folder in Lightroom on macOS (or your file manager on Windows/Linux, drag from there).
 - **EXIF inspector + tags** — sidebar shows camera, lens, exposure, lets you write keyword tags.
 - **Stacks** — photos shot within 5 seconds of each other auto-cluster into stacks. Collapsed by default (scannability win at any scale). `S` expands/collapses one, `Shift+S` all. `P` promotes the focused frame as the stack cover. `G` / `Shift+G` jumps between stacks. `Shift+K/F/X/U` marks the whole stack and auto-advances past it — turns an N-frame burst cull from N keypresses into one.
@@ -75,7 +76,7 @@ It is not a RAW developer — Lightroom (or Capture One, or Photoshop) is. It's 
 - **Rotation** — `⌥←` / `⌥→` rotates via EXIF orientation.
 - **Drag-drop ingest** — drop a folder on the window, it loads instantly. Recent shoots on the welcome screen.
 - **Native macOS feel** — real menu bar, dock icon, notifications on long operations, window-state persistence.
-- **A reactive pixel elf mascot** — sparkles on favorites, blinks after rejects, holds the flashlight during conversions. 🌟
+- **An elf mascot** — the pixel elf in the corner sparkles on favorites and blinks after rejects; her hand-painted self greets you, keeps you company while things load, and cheers when a sort is done. 🌟
 
 ---
 
@@ -271,6 +272,19 @@ brew install dnglab
 ```
 
 Shelf looks in `/opt/homebrew/bin/dnglab` (Apple Silicon) and `/usr/local/bin/dnglab` (Intel).
+
+### "These NEFs can't become DNGs yet" (Nikon High Efficiency NEFs)
+
+Newer Nikons (Z5 II, Z6 III, Z8, Z9…) can save **High Efficiency** or **High Efficiency\*** NEFs. No open-source tool, dnglab included, can decode that format. Two options:
+
+- Skip converting: Lightroom (Camera Raw 17.3+ / Lightroom 8.3+) opens these NEFs directly.
+- Install Adobe's free converter and Shelf will use it automatically:
+
+```bash
+brew install --cask adobe-dng-converter
+```
+
+For future shoots, setting the camera to **Lossless compressed** NEF makes files every converter reads.
 
 ### Lightroom says "this folder doesn't contain any editable media"
 

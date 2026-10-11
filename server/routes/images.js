@@ -8,6 +8,7 @@ import { detectStage } from '../lib/stages.js';
 import { readTimestamps } from '../lib/exif-cache.js';
 import { groupImages } from '../lib/grouping.js';
 import { VALID_FILENAME, validateFilename } from '../lib/validate.js';
+import { applyOrder, getOrder } from '../lib/order.js';
 
 export const imageRoutes = Router();
 
@@ -29,10 +30,14 @@ imageRoutes.get('/images', async (req, res) => {
     return res.json({ images: [], stage: 'CULL', stacks: [] });
   }
   try {
-    const files = fs
-      .readdirSync(source)
-      .filter((f) => VALID_FILENAME.test(f))
-      .sort();
+    // Alphabetical from disk, then the user's drag-to-reorder arrangement.
+    const files = applyOrder(
+      fs
+        .readdirSync(source)
+        .filter((f) => VALID_FILENAME.test(f))
+        .sort(),
+      getOrder(source),
+    );
     const state = getState(source);
 
     // Read each file's natural dimensions via the cached thumbnail (sharp

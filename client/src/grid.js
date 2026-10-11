@@ -26,6 +26,18 @@ let stackSizeById = [];
 let collapsedStackIds = new Set();
 let coverByStackId = new Map(); // stackId → filename
 
+// Drag and drop (v1.6): the filenames riding along with the current drag,
+// or null when no in-app drag is happening. Shoot-nav reads this to accept
+// drops on folder chips.
+let draggedFilenames = null;
+let dropMarker = null; // { card, side: 'before' | 'after' }
+// Bumped whenever the grid changes locally (reorder, drag-out), so a
+// /api/images refresh that was already in flight knows its snapshot is
+// stale. See refresh() in main.js.
+let gridVersion = 0;
+let orderSaving = Promise.resolve();
+const DRAG_TYPE = 'application/x-shelf-photos';
+
 export function initGrid() {
   gridEl = document.getElementById('grid');
 
@@ -41,10 +53,17 @@ export function initGrid() {
       resizeQueued = true;
       requestAnimationFrame(() => {
         resizeQueued = false;
-        renderGrid();
+        renderGrid({ animate: false });
       });
     }).observe(gridEl);
   }
+
+  // Reorder: one set of listeners on the grid, cards found by delegation.
+  gridEl.addEventListener('dragover', onGridDragOver);
+  gridEl.addEventListener('dragleave', (e) => {
+    if (!gridEl.contains(e.relatedTarget)) clearDropMarker();
+  });
+  gridEl.addEventListener('drop', onGridDrop);
 
   bus.on(EVENTS.SELECTION_CHANGED, (detail) => {
     // `range` is only present when shift-click range selection changes;
@@ -372,9 +391,13 @@ export function getGridColumns() {
   return cols || 1;
 }
 
-function renderGrid() {
+// `animate: false` skips the staggered entry animation — used when the
+// same photos are just being rearranged (resize, reorder, a drag-out),
+// where replaying the whole cascade would feel like a reload.
+function renderGrid({ animate = true } = {}) {
   if (!gridEl) return;
   gridEl.replaceChildren();
+  dropMarker = null; // its card element is gone; the next dragover redraws it
 
   // v1.5.0: eager-load all thumbnails on shoot open. The IntersectionObserver
   // was a holdover from when shoots could be 1000s of images and lazy
@@ -409,8 +432,9 @@ function renderGrid() {
 
   images.forEach((img, i) => {
     const card = document.createElement('div');
-    card.className = 'card card-entering';
+    card.className = animate ? 'card card-entering' : 'card';
     card.dataset.index = i;
+    card.dataset.filename = img.filename;
     // Stagger entry animation — cap at index 60 so a huge shoot doesn't
     // take forever to finish appearing.
     card.style.setProperty('--enter-i', Math.min(i, 60));
@@ -424,6 +448,8 @@ function renderGrid() {
     const status = img.status || 'unmarked';
     if (status !== 'unmarked') card.classList.add(status);
     if (i === selectedIndex) card.classList.add('selected');
+    // A resize mid-drag re-renders; keep the dragged cards faded.
+    if (draggedFilenames?.includes(img.filename)) card.classList.add('dragging');
 
     if (
       currentSelectionRange &&
@@ -511,6 +537,11 @@ function renderGrid() {
       bus.emit(EVENTS.SELECT, { index: i, meta: e.metaKey, shift: e.shiftKey });
     });
 
+    // Drag: reorder within the grid, or drop on a folder chip to move.
+    card.draggable = true;
+    card.addEventListener('dragstart', (e) => onCardDragStart(e, i));
+    card.addEventListener('dragend', onDragEnd);
+
     // Double-click: toggle favorite
     card.addEventListener('dblclick', (e) => {
       e.preventDefault();
@@ -541,4 +572,201 @@ function renderGrid() {
   gridEl.appendChild(fragment);
 
   bus.emit(EVENTS.STATE_CHANGED, { images, mode });
+}
+
+// ─── Drag and drop ───────────────────────────────────────────────────
+
+export function getDraggedFilenames() {
+  return draggedFilenames;
+}
+
+export function getGridVersion() {
+  return gridVersion;
+}
+
+// Resolves once the latest reorder has reached the server, so a refresh
+// doesn't read the old order back.
+export function whenOrderSaved() {
+  return orderSaving;
+}
+
+// What gets dragged follows the "what you see is what you affect" rule
+// the K/F/X keys use: a card inside the shift-selection drags the whole
+// selection; a collapsed stack cover drags its whole stack; otherwise
+// just the one photo.
+function filenamesForDrag(index) {
+  const r = currentSelectionRange;
+  if (r && index >= r.start && index <= r.end) {
+    return images.slice(r.start, r.end + 1).map((img) => img.filename);
+  }
+  const stackId = stackIdByFilename.get(images[index].filename);
+  if (
+    stackId !== undefined &&
+    collapsedStackIds.has(stackId) &&
+    images[index].filename === coverFilenameFor(stackId)
+  ) {
+    return getStackIndices(stackId).map((idx) => images[idx].filename);
+  }
+  return [images[index].filename];
+}
+
+function onCardDragStart(e, index) {
+  if (e.altKey) {
+    // Option is the peek gesture; never start a drag from it.
+    e.preventDefault();
+    return;
+  }
+  draggedFilenames = filenamesForDrag(index);
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(draggedFilenames));
+
+  const card = e.currentTarget;
+  const ghost = buildDragGhost(card, draggedFilenames.length);
+  e.dataTransfer.setDragImage(ghost, 36, 36);
+  // The browser snapshots the ghost synchronously; it can go right after.
+  setTimeout(() => ghost.remove(), 0);
+
+  const dragged = new Set(draggedFilenames);
+  // Defer so the drag image isn't captured mid-fade.
+  requestAnimationFrame(() => {
+    gridEl.querySelectorAll('.card').forEach((c) => {
+      if (dragged.has(c.dataset.filename)) c.classList.add('dragging');
+    });
+    document.body.classList.add('photo-dragging');
+  });
+}
+
+// A small thumbnail with a count badge, so a 12-photo drag doesn't look
+// like a single photo is moving.
+function buildDragGhost(card, count) {
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  const thumb = card.querySelector('img');
+  if (thumb) {
+    const img = document.createElement('img');
+    img.src = thumb.src;
+    ghost.appendChild(img);
+  }
+  if (count > 1) {
+    const badge = document.createElement('span');
+    badge.className = 'drag-ghost-count';
+    badge.textContent = String(count);
+    ghost.appendChild(badge);
+  }
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
+function onDragEnd() {
+  draggedFilenames = null;
+  clearDropMarker();
+  document.body.classList.remove('photo-dragging');
+  gridEl?.querySelectorAll('.card.dragging').forEach((c) => c.classList.remove('dragging'));
+}
+
+function clearDropMarker() {
+  if (dropMarker) dropMarker.card.classList.remove('drop-before', 'drop-after');
+  dropMarker = null;
+}
+
+function onGridDragOver(e) {
+  if (!draggedFilenames) return; // OS file drags belong to ingest.js
+  const card = e.target.closest?.('.card');
+  if (!card || draggedFilenames.includes(card.dataset.filename)) {
+    clearDropMarker();
+    return;
+  }
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  // Rows flow left→right, so the horizontal half decides the side.
+  const rect = card.getBoundingClientRect();
+  const side = e.clientX < rect.left + rect.width / 2 ? 'before' : 'after';
+  if (dropMarker && dropMarker.card === card && dropMarker.side === side) return;
+  clearDropMarker();
+  card.classList.add(side === 'before' ? 'drop-before' : 'drop-after');
+  dropMarker = { card, side };
+}
+
+function onGridDrop(e) {
+  if (!draggedFilenames || !dropMarker) return;
+  e.preventDefault();
+  const moving = new Set(draggedFilenames);
+  const targetName = dropMarker.card.dataset.filename;
+  const side = dropMarker.side;
+  const focused = images[selectedIndex]?.filename;
+
+  const movingImgs = images.filter((img) => moving.has(img.filename));
+  const rest = images.filter((img) => !moving.has(img.filename));
+  let at = rest.findIndex((img) => img.filename === targetName);
+  if (at < 0) return;
+  if (side === 'after') at += 1;
+  rest.splice(at, 0, ...movingImgs);
+
+  onDragEnd();
+  applyLocalChange(rest, focused);
+
+  // Persist. A failed save only loses the arrangement on next load, so a
+  // toast is enough; no need to roll the grid back.
+  orderSaving = fetch('/api/order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ source, order: images.map((img) => img.filename) }),
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error(String(res.status));
+    })
+    .catch(() => {
+      bus.emit(EVENTS.TOAST, { message: 'Could not save the new order', type: 'error' });
+    });
+}
+
+// Swap in a rearranged image list, keep focus on the same photo, and
+// redraw without the entry cascade.
+function applyLocalChange(nextImages, focusedFilename) {
+  gridVersion++;
+  images = nextImages;
+  const idx = focusedFilename ? images.findIndex((img) => img.filename === focusedFilename) : -1;
+  selectedIndex = idx;
+  currentSelectionRange = null;
+  renderGrid({ animate: false });
+  bus.emit(EVENTS.GRID_REORDERED);
+}
+
+// After photos were dragged into another folder: fade their cards out,
+// then drop them from the grid. Focus lands on the photo that followed
+// the first removed one, so culling can carry on from the same spot.
+export function removeImages(filenames) {
+  gridVersion++; // any refresh already in flight predates this move
+  const forSource = source;
+  const gone = new Set(filenames);
+  const firstGone = images.findIndex((img) => gone.has(img.filename));
+  const focused = images[selectedIndex]?.filename;
+  let nextFocus = focused && !gone.has(focused) ? focused : null;
+  if (!nextFocus && firstGone >= 0) {
+    nextFocus = images.slice(firstGone).find((img) => !gone.has(img.filename))?.filename || null;
+  }
+
+  gridEl?.querySelectorAll('.card').forEach((c) => {
+    if (gone.has(c.dataset.filename)) c.classList.add('card-leaving');
+  });
+  setTimeout(() => {
+    // The user switched folders during the fade: the new grid has its own
+    // images (and shoot-nav already refreshed counts), nothing to remove.
+    if (source !== forSource) return;
+    // Shrink stacks in place (ids stay stable, so collapsed state and
+    // chosen covers survive). A stack down to one photo isn't a stack.
+    stacks.forEach((group, id) => {
+      const left = group.filter((f) => !gone.has(f));
+      stacks[id] = left;
+      stackSizeById[id] = left.length;
+      for (const f of group) {
+        if (gone.has(f) || left.length < 2) stackIdByFilename.delete(f);
+      }
+      if (gone.has(coverByStackId.get(id))) coverByStackId.delete(id);
+    });
+    applyLocalChange(
+      images.filter((img) => !gone.has(img.filename)),
+      nextFocus,
+    );
+  }, 200);
 }

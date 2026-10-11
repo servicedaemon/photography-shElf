@@ -3,6 +3,39 @@
 All notable changes to Shelf will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.0] — 2026-10-11
+
+Drag and drop, a real fix for Nikon High Efficiency NEFs, and the painted elf.
+
+### Added
+
+- **Drag to reorder.** Drag a photo (or a shift-selection, or a collapsed stack) to a new spot in the grid; an amber bar shows where it lands. The order is saved per folder in `~/.shelf/orders/` — files are never renamed, so Lightroom catalogs and XMP pairing are untouched. Photos that arrive later slot in after their alphabetical neighbour.
+- **Drag onto a folder chip to move.** Drop photos on Keeps / Favorites / Rejects / Unsorted / Edited in the shoot navigator and the files move on disk, XMP sidecars included (Adobe `DSC_1.xmp` and darktable `DSC_1.NEF.xmp`; a sidecar shared by a RAW+JPG pair stays with the file left behind). Cards fade out, chip counts update immediately, and **⌘Z** puts everything back: files, marks, and custom position. Name collisions get the usual `-2` suffix, never an overwrite.
+- **Adobe DNG Converter as a second conversion engine.** Used automatically when installed (`brew install --cask adobe-dng-converter`): for files dnglab can't decode, and as a fallback when dnglab fails.
+- **Painted elf.** The hand-painted elf from the "Ode to a Black Hole" video now greets you on the welcome screen and appears while loading, converting, after sorting, in empty folders, and in the new DNG note. Click her to change poses. The pixel elf keeps the header corner, where she reacts to marks.
+
+### Fixed
+
+- **Convert to DNG failed on every Nikon High Efficiency / High Efficiency\* NEF** (Z5 II, Z6 III, Z8, Z9…) with only an error count shown. No open-source decoder exists for that codec. A new `/api/convert-preflight` checks `NEFCompression` first: with Adobe DNG Converter installed those files go to it; without, a modal explains (Lightroom reads them natively), offers the install command, and can convert the remaining raws. Real error messages now surface instead of counts, and a failed conversion never leaves a partial `.DNG` behind.
+- **Every shoot under one long path prefix shared a single marks file.** The per-folder state key was `base64(path).slice(0, 40)`, i.e. the first 30 bytes, so all of `~/media/photography/2…` collided. Keys are now a SHA-1 of the full path; pre-1.6 marks are still read from the old file until a folder's first write.
+- **Toasts sent over the event bus were never shown** (Empty Rejects results, among others). Nothing listened for `EVENTS.TOAST`.
+- **The folder-drop overlay ("DROP FOLDER TO LOAD") fired on any drag.** It now only reacts to real Finder drags.
+- Loading screen content no longer tucks under the header (the grid's 1px rows pushed centered content upward).
+
+### Changed
+
+- The shoot navigator chip row is sticky under the header so folders stay reachable as drop targets in a long shoot.
+- Mark syncing: `flush()` now waits for a batch already in flight and captures its source folder synchronously, so a mark made just before a drag or a folder switch lands in the right place first.
+- Grid re-renders for resize, reorder, and drag-out skip the staggered entry animation.
+
+### Under the hood
+
+- New `lib/order.js` (pure `applyOrder`), `lib/move.js` (`movePhoto`, `revertMoves`, `sidecarsFor`), `lib/unique-dest.js` (moved out of the sorting routes to break a circular import).
+- New endpoints: `POST /api/order`, `POST /api/move-to-folder`, `GET /api/convert-preflight`. `/api/undo` understands move entries and reports how many photos actually went back.
+- A refresh already in flight no longer paints over a drop that landed after it started (grid version counter).
+- Vite dev proxy targets `127.0.0.1` to match the localhost-only server bind.
+- Sonnet two-stage pair review (spec + quality) before ship; both rounds' findings fixed. 127 server tests pass, lint clean.
+
 ## [1.5.1] — 2026-05-11
 
 Four real-session fixes after Ava's first cull on v1.5.0 with a fresh card. All four traced back to layouts and workflows we hadn't covered.
