@@ -3,8 +3,8 @@
 //   - `server/lib/drives.js` to surface camera cards that don't follow the
 //     strict /Volumes/<X>/DCIM/<subdir>/ layout (drones, action cams,
 //     hand-organized cards).
-//   - `server/routes/config.js` `/api/list-dir` to surface nested image
-//     folders when the user points the picker at a card root that has
+//   - `server/lib/listing.js` (backing `/api/list-dir`) to surface nested
+//     image folders when the user points the picker at a card root that has
 //     `DCIM/100EOS5D/IMG_*.CR3` instead of loose images.
 //
 // Pre-v1.5.1 both code paths assumed strict layouts and a "giant folder

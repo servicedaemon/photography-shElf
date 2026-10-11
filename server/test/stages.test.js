@@ -62,11 +62,11 @@ test('normalizeSubfolderRole: handles non-string input safely', () => {
 /* ─── Flat sort-output paths — no fs needed, pure path detection ─── */
 
 test('detectStage: flat Favorites - MM-YYYY - X → FINAL', () => {
-  assert.equal(detectStage('/Users/ava/Pictures/sorted/Favorites - 04-2026 - Shoot'), 'FINAL');
+  assert.equal(detectStage('/Users/someone/Pictures/sorted/Favorites - 04-2026 - Shoot'), 'FINAL');
 });
 
 test('detectStage: flat Keeps - MM-YYYY - X → PICKS', () => {
-  assert.equal(detectStage('/Users/ava/Pictures/sorted/Keeps - 04-2026 - Kat x Tsuki'), 'PICKS');
+  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'), 'PICKS');
 });
 
 test('detectStage: Windows trailing backslash does not break detection', () => {
