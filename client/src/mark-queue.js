@@ -8,6 +8,7 @@ const DEBOUNCE_MS = 150;
 let source = '';
 let pending = new Map(); // filename -> status
 let timer = null;
+let inflight = Promise.resolve(); // the batch currently being POSTed
 
 export function initMarkQueue() {
   bus.on(EVENTS.MODE_CHANGED, ({ newSource }) => {
@@ -23,12 +24,25 @@ export function enqueueMark(filename, status) {
   timer = setTimeout(flush, DEBOUNCE_MS);
 }
 
-async function flush() {
-  if (pending.size === 0 || !source) return;
-  const snapshot = new Map(pending);
-  pending = new Map();
+// Resolves once every mark queued so far is on the server, including a
+// batch another caller already started (drag-to-folder relies on this).
+//
+// The batch and its source folder are captured NOW, synchronously: on a
+// folder switch MODE_CHANGED calls flush() and then changes `source`, and
+// these marks belong to the old folder. Batches go out one after another.
+export function flush() {
+  if (timer) clearTimeout(timer);
   timer = null;
+  if (pending.size === 0 || !source) return inflight;
+  const snapshot = pending;
+  const forSource = source;
+  pending = new Map();
+  const send = () => sendBatch(snapshot, forSource);
+  inflight = inflight.then(send, send);
+  return inflight;
+}
 
+async function sendBatch(snapshot, source) {
   // Group by status for batch sending
   const groups = new Map();
   for (const [filename, status] of snapshot) {

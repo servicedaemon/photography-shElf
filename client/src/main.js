@@ -1,7 +1,14 @@
 // Shelf — main entry point
 
 import { bus, EVENTS } from './events.js';
-import { initGrid, setGridData, getImages, getStacks } from './grid.js';
+import {
+  initGrid,
+  setGridData,
+  getImages,
+  getStacks,
+  getGridVersion,
+  whenOrderSaved,
+} from './grid.js';
 import { initLightbox } from './lightbox.js';
 import { initSelection, deselectAll, getSelectedFilenames, clearSelection } from './selection.js';
 import { initKeyboard } from './keyboard.js';
@@ -10,7 +17,7 @@ import { initSidebar } from './sidebar.js';
 import { initActions } from './actions.js';
 import { initUndo, showToast } from './undo.js';
 import { initStage, getStage } from './stage.js';
-import { createElf } from './elf.js';
+import { createElf, createPaintedElf } from './elf.js';
 import { setThumbSize, setTheme, getTheme } from './theme.js';
 import { initMarkQueue } from './mark-queue.js';
 import { initIngest, pushRecentShoot, getRecentShoots } from './ingest.js';
@@ -85,6 +92,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (status === 'favorite') flashElfPose('sparkle', 1100);
   });
   bus.on(EVENTS.STAGE_CHANGED, () => renderHeader());
+  bus.on(EVENTS.PHOTOS_MOVED, () => flashElfPose('sparkle', 900));
 
   // Electron menu → renderer bridge for "Open Folder" / "Open Recent"
   window.addEventListener('shelf:load-folder', (e) => {
@@ -392,7 +400,7 @@ function showEmptyState() {
     <div id="recent-shoots"></div>
   `;
 
-  createElf(document.getElementById('empty-elf'), 'idle', 8);
+  createPaintedElf(document.getElementById('empty-elf'), 'wave', 150);
 
   getRecentShoots().then((list) => {
     const el = document.getElementById('recent-shoots');
@@ -444,7 +452,7 @@ function showEmptyFolderState() {
     'This folder has no image files. Use the shoot navigator above to jump to another folder, or Exit Shoot to start over.';
   msg.appendChild(p);
   grid.appendChild(msg);
-  createElf(elfHost, 'sleeping', 6);
+  createPaintedElf(elfHost, 'asleep', 110);
 }
 
 // --- Scan for camera ---
@@ -733,12 +741,14 @@ async function loadSource(dir) {
   // the same shoot are near-instant (thumbnail cache on disk).
   const grid = document.getElementById('grid');
   grid.innerHTML =
-    '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px;gap:16px;grid-column:1/-1">' +
+    // flex-start, not center: #grid has 1px auto-rows, so a centered
+    // column overflows upward and tucks the elf under the header.
+    '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:80px;gap:16px;grid-column:1/-1">' +
     '<div id="loading-elf"></div>' +
     '<p style="color:var(--tan);margin:0">Loading photos…</p>' +
     '<p style="color:var(--ink-faint);font-family:var(--font-mono);font-size:11px;margin:0;max-width:380px;text-align:center;line-height:1.5">First load of a raw shoot reads each file\'s dimensions for the layout. This takes a moment — subsequent loads of the same shoot are instant.</p>' +
     '</div>';
-  createElf(document.getElementById('loading-elf'), 'scribbling', 6);
+  createPaintedElf(document.getElementById('loading-elf'), 'click', 120);
 
   try {
     const res = await fetch(`/api/images?source=${encodeURIComponent(dir)}`);
@@ -1485,6 +1495,22 @@ async function consumeSortStream(res) {
 }
 
 async function handleConvert() {
+  // Pre-flight: Nikon High Efficiency NEFs can't go through dnglab. If
+  // there's no Adobe DNG Converter to hand them to, explain up front
+  // instead of letting the user sit through a run of identical failures.
+  let preflight = null;
+  try {
+    const res = await fetch(`/api/convert-preflight?source=${encodeURIComponent(source)}`);
+    if (res.ok) preflight = await res.json();
+  } catch {
+    /* the convert call reports problems itself */
+  }
+  if (preflight && preflight.highEfficiency > 0 && !preflight.engines.adobe) {
+    const others = preflight.total - preflight.highEfficiency;
+    const go = await showHighEfficiencyModal(preflight);
+    if (!go || others === 0) return;
+  }
+
   // Ask about originals
   const keepOriginals = await showChoiceModal(
     'Convert to DNG',
@@ -1511,7 +1537,7 @@ async function handleConvert() {
   mDiv.append(elfHost, h2, p);
   overlay.appendChild(mDiv);
   overlay.classList.add('active');
-  createElf(elfHost, 'scribbling', 6);
+  createPaintedElf(elfHost, 'channel', 120);
 
   try {
     if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(2);
@@ -1536,11 +1562,20 @@ async function handleConvert() {
       return;
     }
 
+    // High Efficiency NEFs were already explained in the pre-flight modal;
+    // count them separately so they don't read as failures.
+    const heSkipped = data.errors.filter((e) => e.reason === 'high-efficiency-nef').length;
+    const failures = data.errors.filter((e) => e.reason !== 'high-efficiency-nef');
     const parts = [];
     if (data.converted) parts.push(`${data.converted} converted`);
-    if (data.skipped) parts.push(`${data.skipped} skipped`);
-    if (data.errors.length) parts.push(`${data.errors.length} errors`);
-    showToast(`DNG conversion done: ${parts.join(', ')}`, data.errors.length ? 'error' : 'success');
+    if (data.skipped) parts.push(`${data.skipped} already had a DNG`);
+    if (heSkipped) parts.push(`${heSkipped} High Efficiency NEFs left as-is`);
+    if (failures.length) parts.push(`${failures.length} failed`);
+    showToast(`DNG conversion done: ${parts.join(', ')}`, failures.length ? 'error' : 'success');
+    if (failures.length) {
+      // The real reason, not just a count (it used to be invisible).
+      showToast(`${failures[0].filename}: ${failures[0].error}`, 'error');
+    }
     if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(-1);
     if (window.shelf && window.shelf.showNotification) {
       window.shelf.showNotification(
@@ -1755,7 +1790,7 @@ function showSortBridge(moved, keepsPath, opts = {}) {
   }
   overlay.classList.add('active');
   const sortElf = overlay.querySelector('.bridge-elf-host');
-  if (sortElf) createElf(sortElf, 'sparkle', 6);
+  if (sortElf) createPaintedElf(sortElf, 'cheer', 120);
 
   const close = () => overlay.classList.remove('active');
 
@@ -1782,12 +1817,22 @@ function showSortBridge(moved, keepsPath, opts = {}) {
 
 // --- Refresh (after undo, or after a mark-sync rollback) ---
 
-async function refresh() {
+async function refresh(attempt = 0) {
   if (mode !== 'card' || !source) return;
+  const forSource = source;
   try {
+    await whenOrderSaved().catch(() => {});
+    const version = getGridVersion();
     const res = await fetch(`/api/images?source=${encodeURIComponent(source)}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
+    if (source !== forSource) return; // user moved on; loadSource owns the grid
+    // A drop or drag-out landed while this was in flight, so the snapshot
+    // is from before it. Fetch again instead of painting stale data.
+    if (getGridVersion() !== version) {
+      if (attempt < 3) refresh(attempt + 1);
+      return;
+    }
     const images = Array.isArray(data) ? data : data.images;
     const stacks = Array.isArray(data) ? [] : data.stacks || data.bursts || [];
     setGridData(images, source, '', 'card', stacks);
@@ -1898,6 +1943,117 @@ function showDnglabMissingModal(hint) {
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) close();
     });
+  });
+}
+
+// Shown when a folder holds Nikon High Efficiency / High Efficiency* NEFs
+// and Adobe DNG Converter isn't installed. Resolves true if the user
+// wants the other (convertible) raws done anyway.
+function showHighEfficiencyModal({ total, highEfficiency, model }) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById('modal-overlay');
+    overlay.replaceChildren();
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.style.textAlign = 'center';
+
+    const elfHost = document.createElement('div');
+    elfHost.style.cssText = 'display:flex;justify-content:center;margin-bottom:10px';
+    const h2 = document.createElement('h2');
+    h2.textContent = "These NEFs can't become DNGs yet";
+
+    // EXIF says "NIKON Z5_2"; Nikon's own name is "Z5II".
+    const camera = model
+      ? 'Your ' +
+        model
+          .replace(/^NIKON\s+/i, 'Nikon ')
+          .replace(/_2$/, 'II')
+          .replace(/_3$/, 'III')
+      : 'Your camera';
+    const p1 = document.createElement('p');
+    p1.textContent =
+      highEfficiency === total
+        ? `${camera} saved all ${total} of these as High Efficiency NEFs. Shelf's converter, dnglab, can't read that format, and no open-source tool can yet.`
+        : `${camera} saved ${highEfficiency} of these ${total} raws as High Efficiency NEFs. Shelf's converter, dnglab, can't read that format, and no open-source tool can yet.`;
+
+    const p2 = document.createElement('p');
+    p2.append(
+      Object.assign(document.createElement('b'), {
+        textContent: 'Lightroom opens them as they are',
+      }),
+      ', so you can skip converting. To get real DNGs, install Adobe DNG Converter (free) and Shelf will use it on its own:',
+    );
+
+    const cmd = 'brew install --cask adobe-dng-converter';
+    const row = document.createElement('div');
+    row.className = 'install-cmd-row';
+    const code = Object.assign(document.createElement('code'), {
+      className: 'install-cmd',
+      textContent: cmd,
+    });
+    const copy = Object.assign(document.createElement('button'), {
+      className: 'btn btn-muted',
+      textContent: 'Copy',
+      title: 'Copy to clipboard',
+    });
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(cmd);
+        copy.textContent = 'Copied ✓';
+        setTimeout(() => (copy.textContent = 'Copy'), 1500);
+      } catch {
+        /* clipboard can be unavailable; the command is visible anyway */
+      }
+    });
+    row.append(code, copy);
+
+    const note = document.createElement('p');
+    note.className = 'install-note install-note-dim';
+    note.textContent =
+      'For future shoots, setting the camera to Lossless compressed makes NEFs that every converter reads.';
+
+    const btns = document.createElement('div');
+    btns.className = 'modal-buttons';
+    const others = total - highEfficiency;
+    const ok = Object.assign(document.createElement('button'), {
+      className: others > 0 ? 'btn btn-muted' : 'btn btn-primary',
+      textContent: 'Got it',
+    });
+    ok.addEventListener('click', () => close(false));
+    btns.appendChild(ok);
+    let rest = null;
+    if (others > 0) {
+      rest = Object.assign(document.createElement('button'), {
+        className: 'btn btn-primary',
+        textContent: `Convert the other ${others}`,
+      });
+      rest.addEventListener('click', () => close(true));
+      btns.appendChild(rest);
+    }
+
+    modal.append(elfHost, h2, p1, p2, row, note, btns);
+    overlay.appendChild(modal);
+    overlay.classList.add('active');
+    createPaintedElf(elfHost, 'hang', 110);
+    (rest || ok).focus();
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const onOverlay = (e) => {
+      if (e.target === overlay) close(false);
+    };
+    overlay.addEventListener('click', onOverlay);
+    function close(v) {
+      document.removeEventListener('keydown', onKey);
+      overlay.removeEventListener('click', onOverlay);
+      overlay.classList.remove('active');
+      resolve(v);
+    }
   });
 }
 

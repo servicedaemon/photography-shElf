@@ -1,9 +1,10 @@
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import crypto from 'crypto';
 
 // Config directory
-const CONFIG_DIR =
+export const CONFIG_DIR =
   process.platform === 'win32'
     ? path.join(process.env.APPDATA || os.homedir(), 'shelf')
     : path.join(os.homedir(), '.shelf');
@@ -63,16 +64,33 @@ export function setConfig(config) {
 
 // --- Per-source sorting state ---
 
-function stateFileFor(source) {
-  // Hash the source path to create a unique state file
-  const safeName = Buffer.from(source || 'default')
+// Filesystem-safe key for a source path. Shared with lib/order.js.
+// A hash of the WHOLE path: the pre-1.6 key was base64(path).slice(0, 40),
+// i.e. only the first 30 bytes, so every folder under the same long
+// prefix (all of ~/media/photography/2…) shared one state file.
+export function keyFor(source) {
+  return crypto
+    .createHash('sha1')
+    .update(source || 'default')
+    .digest('hex');
+}
+
+function legacyKeyFor(source) {
+  return Buffer.from(source || 'default')
     .toString('base64url')
     .slice(0, 40);
-  return path.join(STATE_DIR, `${safeName}.json`);
+}
+
+function stateFileFor(source) {
+  return path.join(STATE_DIR, `${keyFor(source)}.json`);
 }
 
 export function getState(source) {
-  const file = stateFileFor(source);
+  let file = stateFileFor(source);
+  // Marks made before 1.6 live under the old truncated key. Read them
+  // until this folder's first write moves it to its own file. Entries for
+  // other folders' filenames ride along but are never looked up here.
+  if (!fs.existsSync(file)) file = path.join(STATE_DIR, `${legacyKeyFor(source)}.json`);
   if (fs.existsSync(file)) {
     try {
       return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -129,7 +147,7 @@ export function popUndo() {
 
 // --- Atomic file writes ---
 
-function atomicWrite(filePath, data) {
+export function atomicWrite(filePath, data) {
   const tmpFile = filePath + '.tmp';
   fs.writeFileSync(tmpFile, data);
   fs.renameSync(tmpFile, filePath);

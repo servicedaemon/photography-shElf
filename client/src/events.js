@@ -41,6 +41,13 @@ export const EVENTS = {
   REFRESH: 'refresh',
   CONVERT_COMPLETE: 'convert:complete',
 
+  // Drag and drop (v1.6). GRID_REORDERED fires after the images array
+  // changes shape without a reload (reorder, or photos dragged out to
+  // another folder), so index-based state like the shift-selection range
+  // can reset. PHOTOS_MOVED: { count, label } after a drop on a folder chip.
+  GRID_REORDERED: 'grid:reordered',
+  PHOTOS_MOVED: 'photos:moved',
+
   // Stack interactions — emitted so the lightbox can flash feedback when
   // S / Shift+S / P fire while it's open (the grid handles its own redraw).
   STACK_TOGGLED: 'stack:toggled', // detail: { stackId, collapsed, scope: 'one' | 'all' }

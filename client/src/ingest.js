@@ -9,7 +9,13 @@ export function initIngest(handleFolderDropped) {
 
   const app = document.body;
 
+  // Only real Finder/Explorer drags count. In-app photo drags (reorder,
+  // drop-on-folder-chip) carry no 'Files' type and must not raise the
+  // full-window "DROP FOLDER TO LOAD" overlay.
+  const isOsFileDrag = (e) => Array.from(e.dataTransfer?.types || []).includes('Files');
+
   app.addEventListener('dragover', (e) => {
+    if (!isOsFileDrag(e)) return;
     e.preventDefault();
     app.classList.add('drag-over');
   });
@@ -22,6 +28,7 @@ export function initIngest(handleFolderDropped) {
   });
 
   app.addEventListener('drop', async (e) => {
+    if (!isOsFileDrag(e)) return;
     e.preventDefault();
     app.classList.remove('drag-over');
 
