@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import { findImageFolders } from './image-discovery.js';
+import { countImages, findImageFolders } from './image-discovery.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -12,6 +12,24 @@ const execFileAsync = promisify(execFile);
 // Pre-v1.5.1 these cards were invisible to Scan-for-Camera.
 function findImageDirs(rootPath, maxDepth) {
   return findImageFolders(rootPath, '', maxDepth).map((r) => r.path);
+}
+
+// Standard DCF camera layout: list the subdirs of DCIM that actually
+// contain images. Filtering by image count keeps stale empty folders
+// (e.g. 101EOS5D after a card reformat copied off and deleted contents)
+// out of the drive picker — the fallback path via findImageFolders has
+// always done this; the standard path matches now too.
+export function listDcimImageDirs(dcimPath) {
+  return fs
+    .readdirSync(dcimPath)
+    .map((d) => path.join(dcimPath, d))
+    .filter((p) => {
+      try {
+        return fs.statSync(p).isDirectory() && countImages(p) > 0;
+      } catch {
+        return false;
+      }
+    });
 }
 
 export async function detectCameraDrives() {
@@ -33,13 +51,7 @@ export async function detectCameraDrives() {
         if (fs.existsSync(dcimPath) && fs.statSync(dcimPath).isDirectory()) {
           // Standard DCF layout — find subdirectories with images
           // (e.g., 100CANON, 101CANON).
-          subDirs = fs
-            .readdirSync(dcimPath)
-            .filter((d) => {
-              const fullPath = path.join(dcimPath, d);
-              return fs.statSync(fullPath).isDirectory();
-            })
-            .map((d) => path.join(dcimPath, d));
+          subDirs = listDcimImageDirs(dcimPath);
           dcim = dcimPath;
         } else {
           // No DCIM at root — try a shallow image-folder scan. Skip the
@@ -75,10 +87,7 @@ export async function detectCameraDrives() {
         let subDirs = [];
         let dcim = null;
         if (fs.existsSync(dcimPath) && fs.statSync(dcimPath).isDirectory()) {
-          subDirs = fs
-            .readdirSync(dcimPath)
-            .filter((d) => fs.statSync(path.join(dcimPath, d)).isDirectory())
-            .map((d) => path.join(dcimPath, d));
+          subDirs = listDcimImageDirs(dcimPath);
           dcim = dcimPath;
         } else {
           subDirs = findImageDirs(drivePath, 3);
@@ -110,10 +119,7 @@ export async function detectCameraDrives() {
         let subDirs = [];
         let dcim = null;
         if (fs.existsSync(dcimPath) && fs.statSync(dcimPath).isDirectory()) {
-          subDirs = fs
-            .readdirSync(dcimPath)
-            .filter((d) => fs.statSync(path.join(dcimPath, d)).isDirectory())
-            .map((d) => path.join(dcimPath, d));
+          subDirs = listDcimImageDirs(dcimPath);
           dcim = dcimPath;
         } else {
           subDirs = findImageDirs(entryPath, 3);

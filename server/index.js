@@ -61,7 +61,8 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
-app.listen(PORT, () => {
+// Bind localhost only — the Electron renderer is the sole client
+app.listen(PORT, '127.0.0.1', () => {
   console.log('');
   console.log('  Shelf server running at http://localhost:' + PORT);
   console.log('');
