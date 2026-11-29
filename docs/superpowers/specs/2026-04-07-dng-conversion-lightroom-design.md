@@ -5,7 +5,7 @@
 
 ## Problem
 
-CR3 (Canon Raw v3) files from the Kat x Tsuki photoshoot are not recognized as editable media by Adobe Lightroom CC. Lightroom shows "this folder doesn't contain any editable media" when opening a folder of CR3 files. DNG (Adobe's universal raw format) is guaranteed compatible and preserves full raw quality.
+CR3 (Canon Raw v3) files from the Rooftop Portraits photoshoot are not recognized as editable media by Adobe Lightroom CC. Lightroom shows "this folder doesn't contain any editable media" when opening a folder of CR3 files. DNG (Adobe's universal raw format) is guaranteed compatible and preserves full raw quality.
 
 ## Feature 1: Convert to DNG
 

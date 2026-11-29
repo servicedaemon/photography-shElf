@@ -45,7 +45,7 @@ dnglab --version
 # Expected: dnglab <version number>
 
 # Test with a real CR3 file:
-dnglab convert ~/media/photography/2026-03\ -\ Kat\ x\ Tsuki/keeps/Favorites/IMG_1414.CR3 /tmp/test-convert/IMG_1414.DNG
+dnglab convert ~/media/photography/2026-03\ -\ Rooftop\ Portraits/keeps/Favorites/IMG_1414.CR3 /tmp/test-convert/IMG_1414.DNG
 # Expected: converts successfully, /tmp/test-convert/IMG_1414.DNG exists
 ```
 
@@ -217,7 +217,7 @@ Start the server and test with curl:
 cd ~/projects/elf/photography-shelf && npm run server &
 
 # Test dnglab check
-curl -s http://localhost:3457/api/has-convertible?source=$(printf '%s' "$HOME/media/photography/2026-03 - Kat x Tsuki/keeps/Favorites" | jq -sRr @uri) | jq .
+curl -s http://localhost:3457/api/has-convertible?source=$(printf '%s' "$HOME/media/photography/2026-03 - Rooftop Portraits/keeps/Favorites" | jq -sRr @uri) | jq .
 # Expected: { "hasConvertible": true, "count": <number> }
 
 # Kill the server
@@ -725,9 +725,9 @@ git commit -m "feat: invalidate thumbnail cache after DNG conversion"
 cd ~/projects/elf/photography-shelf && npm run dev
 ```
 
-- [ ] **Step 2: Open in browser, navigate to the Kat x Tsuki shoot's `keeps/Favorites` folder**
+- [ ] **Step 2: Open in browser, navigate to the Rooftop Portraits shoot's `keeps/Favorites` folder**
 
-Open `http://localhost:5173`, click "Select Directory", navigate to `~/media/photography/2026-03 - Kat x Tsuki`, click into `keeps` → `Favorites`.
+Open `http://localhost:5173`, click "Select Directory", navigate to `~/media/photography/2026-03 - Rooftop Portraits`, click into `keeps` → `Favorites`.
 
 - [ ] **Step 3: Verify "Convert to DNG" button appears in the action bar**
 

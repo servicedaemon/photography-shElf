@@ -50,19 +50,19 @@ import assert from 'node:assert/strict';
 import { detectStage } from '../lib/stages.js';
 
 test('detectStage: Favorites subfolder is FINAL', () => {
-  assert.equal(detectStage('/Users/ava/Pictures/sorted/Keeps - 04-2026 - Shoot/Favorites'), 'FINAL');
+  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Shoot/Favorites'), 'FINAL');
 });
 
 test('detectStage: Favorites - MM-YYYY folder is FINAL', () => {
-  assert.equal(detectStage('/Users/ava/Pictures/sorted/Favorites - 04-2026 - Shoot'), 'FINAL');
+  assert.equal(detectStage('/Users/someone/Pictures/sorted/Favorites - 04-2026 - Shoot'), 'FINAL');
 });
 
 test('detectStage: Keeps - MM-YYYY folder is HEROES', () => {
-  assert.equal(detectStage('/Users/ava/Pictures/sorted/Keeps - 04-2026 - Kat x Tsuki'), 'HEROES');
+  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'), 'HEROES');
 });
 
 test('detectStage: arbitrary folder is CULL', () => {
-  assert.equal(detectStage('/Users/ava/media/photography/2026-04 - Shoot/unsorted'), 'CULL');
+  assert.equal(detectStage('/Users/someone/media/photography/2026-04 - Shoot/unsorted'), 'CULL');
 });
 
 test('detectStage: empty path defaults to CULL', () => {
@@ -344,7 +344,7 @@ Add temporary console log to verify — in stage.js inside the handler:
     }
 ```
 
-Open the app, load the Kat x Tsuki Favorites folder, verify console logs `[stage] FINAL`. Load an unsorted folder, verify `[stage] CULL`. Remove the console.log after verifying.
+Open the app, load the Rooftop Portraits Favorites folder, verify console logs `[stage] FINAL`. Load an unsorted folder, verify `[stage] CULL`. Remove the console.log after verifying.
 
 - [ ] **Step 5: Commit**
 

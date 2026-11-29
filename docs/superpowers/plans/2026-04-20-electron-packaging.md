@@ -229,7 +229,7 @@ Expected: `{"ok":true,...}`
 
 Test has-convertible still works:
 ```bash
-FAVS="/Users/ava/media/photography/2026-03 - Kat x Tsuki/keeps/Favorites"
+FAVS="/Users/someone/media/photography/2026-03 - Rooftop Portraits/keeps/Favorites"
 curl -s "http://localhost:23714/api/has-convertible?source=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$FAVS'))")"
 ```
 Expected: `{"hasConvertible":false,"count":0}` (or similar — endpoint functional)
@@ -1027,14 +1027,14 @@ export async function loadFolder(window, folderPath) {
 
 - [ ] **Step 3: Create fixture DNGs**
 
-Use the already-converted DNG files from the Kat x Tsuki Favorites folder as the basis. Copy 3 of them into the fixtures dir (these are small enough and work with sharp + exiftool):
+Use the already-converted DNG files from the Rooftop Portraits Favorites folder as the basis. Copy 3 of them into the fixtures dir (these are small enough and work with sharp + exiftool):
 
 ```bash
 mkdir -p ~/projects/elf/photography-shelf/test/fixtures/unsorted
 mkdir -p ~/projects/elf/photography-shelf/test/fixtures/heroes-keeps
 mkdir -p ~/projects/elf/photography-shelf/test/fixtures/final-favorites
 
-SRC="/Users/ava/media/photography/2026-03 - Kat x Tsuki/keeps/Favorites"
+SRC="/Users/someone/media/photography/2026-03 - Rooftop Portraits/keeps/Favorites"
 ls "$SRC" | grep DNG | head -3 | while read f; do
   cp "$SRC/$f" ~/projects/elf/photography-shelf/test/fixtures/unsorted/
 done
@@ -1178,7 +1178,7 @@ git commit -m "test: playwright tests for app launch and P/F/X marking"
 ```bash
 # Create a HEROES-stage fixture: Keeps - MM-YYYY - Test/
 mkdir -p "$HOME/projects/elf/photography-shelf/test/fixtures/Keeps - 04-2026 - Test"
-SRC="/Users/ava/media/photography/2026-03 - Kat x Tsuki/keeps/Favorites"
+SRC="/Users/someone/media/photography/2026-03 - Rooftop Portraits/keeps/Favorites"
 ls "$SRC" | grep DNG | head -3 | while read f; do
   cp "$SRC/$f" "$HOME/projects/elf/photography-shelf/test/fixtures/Keeps - 04-2026 - Test/"
 done
