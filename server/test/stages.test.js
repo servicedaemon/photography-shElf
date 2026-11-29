@@ -66,7 +66,10 @@ test('detectStage: flat Favorites - MM-YYYY - X → FINAL', () => {
 });
 
 test('detectStage: flat Keeps - MM-YYYY - X → PICKS', () => {
-  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'), 'PICKS');
+  assert.equal(
+    detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'),
+    'PICKS',
+  );
 });
 
 test('detectStage: Windows trailing backslash does not break detection', () => {

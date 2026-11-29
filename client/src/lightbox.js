@@ -406,9 +406,7 @@ function updateLightboxFrame() {
       // know whether plain K will mark the whole stack (collapsed) or just
       // the current frame (expanded). Lock icon when collapsed, open glyph
       // otherwise — both show the size.
-      stackBadge.textContent = collapsed
-        ? `◈ ${members.length} ▾`
-        : `◈ ${members.length} ▴`;
+      stackBadge.textContent = collapsed ? `◈ ${members.length} ▾` : `◈ ${members.length} ▴`;
       stackBadge.title = collapsed
         ? `Burst of ${members.length} (collapsed) — S to expand, P to set cover. Plain K/F/X marks the whole stack.`
         : `Burst of ${members.length} (expanded) — S to collapse, P to set cover. Plain K/F/X marks just this frame.`;
@@ -447,9 +445,8 @@ function updateLightboxFrame() {
     lbImg.style.opacity = '1';
     if (isZoomed) {
       lbImg.classList.add('zoomed');
-      lbImg.style.transform = imgOffset.x || imgOffset.y
-        ? `translate(${imgOffset.x}px, ${imgOffset.y}px)`
-        : '';
+      lbImg.style.transform =
+        imgOffset.x || imgOffset.y ? `translate(${imgOffset.x}px, ${imgOffset.y}px)` : '';
     } else {
       lbImg.classList.remove('zoomed');
       lbImg.style.transform = '';
@@ -500,8 +497,7 @@ function updateLightboxFrame() {
     thumb.classList.toggle('filmstrip-stack-sibling', inCurrentStack);
     const wrap = thumb.parentElement; // .filmstrip-thumb-wrap
     if (wrap) {
-      const isCover =
-        inCurrentStack && coverFilenameFor(fStackId) === fi.filename;
+      const isCover = inCurrentStack && coverFilenameFor(fStackId) === fi.filename;
       wrap.classList.toggle('is-cover', isCover);
     }
   });

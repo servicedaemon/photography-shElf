@@ -46,6 +46,7 @@ CR3 (Canon Raw v3) files from the Rooftop Portraits photoshoot are not recognize
 **`POST /api/convert`**
 
 Request body:
+
 ```json
 {
   "source": "/path/to/folder",
@@ -54,6 +55,7 @@ Request body:
 ```
 
 Response (returns when all conversions complete):
+
 ```json
 {
   "total": 24,
@@ -87,6 +89,7 @@ Implementation: Shell out to `dnglab convert` per file sequentially. Check for `
 **`POST /api/open-in-editor`**
 
 Request body:
+
 ```json
 {
   "source": "/path/to/keeps/Favorites"
@@ -103,12 +106,15 @@ Runs `open -a "Adobe Lightroom CC" <source>` via `child_process.execFile`. Retur
 ## Files to Modify
 
 ### Server
+
 - `server/routes/sorting.js` — Add `POST /api/convert` and `POST /api/open-in-editor` endpoints (or create a new `server/routes/convert.js` if sorting.js is getting long)
 
 ### Client
+
 - `client/src/actions.js` — Add "Convert to DNG" button, conversion modal with keep/remove choice, progress UI. Rename "Open Keeps in Editor" to "Edit Favorites in Lightroom" and wire up the handler. Adjust button visibility logic.
 
 ### Dependencies
+
 - **External**: `dnglab` CLI (user-installed, not an npm dependency)
 - **No new npm dependencies** — uses Node's `child_process` to shell out to dnglab and `open`
 

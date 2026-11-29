@@ -89,10 +89,10 @@ photography-shelf/
 
 ### Dev vs packaged modes
 
-| Mode | Server | Renderer loads | HMR |
-|---|---|---|---|
-| `npm run electron:dev` | `npm run dev` (existing, Vite + Express via concurrently) | `http://localhost:5173` (Vite) | Yes |
-| Packaged (`.app` / `.exe`) | Spawned child: `node server/index.js` with `NODE_ENV=production` | `http://localhost:<freeport>` served by Express | No |
+| Mode                       | Server                                                           | Renderer loads                                  | HMR |
+| -------------------------- | ---------------------------------------------------------------- | ----------------------------------------------- | --- |
+| `npm run electron:dev`     | `npm run dev` (existing, Vite + Express via concurrently)        | `http://localhost:5173` (Vite)                  | Yes |
+| Packaged (`.app` / `.exe`) | Spawned child: `node server/index.js` with `NODE_ENV=production` | `http://localhost:<freeport>` served by Express | No  |
 
 In packaged mode, Express serves the Vite-built static files from `dist/` in addition to the existing API. In dev, Vite serves the client and proxies `/api` to the server.
 
@@ -136,9 +136,9 @@ Replace `findDnglab()` in `server/routes/convert.js`:
 
 ```js
 const DNGLAB_CANDIDATES = [
-  '/opt/homebrew/bin/dnglab',   // macOS Apple Silicon
-  '/usr/local/bin/dnglab',       // macOS Intel
-  '/usr/bin/dnglab',             // Linux-style
+  '/opt/homebrew/bin/dnglab', // macOS Apple Silicon
+  '/usr/local/bin/dnglab', // macOS Intel
+  '/usr/bin/dnglab', // Linux-style
   'C:\\ProgramData\\chocolatey\\bin\\dnglab.exe', // Windows via Chocolatey
 ];
 async function findDnglab() {
@@ -159,14 +159,14 @@ Save `{x, y, width, height}` to `~/.shelf/config.json` via the existing `windowB
 
 ### Native menu
 
-| macOS | Windows |
-|---|---|
-| Shelf (About, Preferences, Quit) | _no app menu_ |
-| File: New Shoot ⌘O, Open Recent ▶, Scan Card, Close Window ⌘W | File: New Shoot Ctrl+O, Open Recent ▶, Scan Card, Close |
-| Edit: Undo ⌘Z, native Cut/Copy/Paste/Select All | Edit: Undo Ctrl+Z, native Cut/Copy/Paste/Select All |
+| macOS                                                                     | Windows                                                             |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Shelf (About, Preferences, Quit)                                          | _no app menu_                                                       |
+| File: New Shoot ⌘O, Open Recent ▶, Scan Card, Close Window ⌘W             | File: New Shoot Ctrl+O, Open Recent ▶, Scan Card, Close             |
+| Edit: Undo ⌘Z, native Cut/Copy/Paste/Select All                           | Edit: Undo Ctrl+Z, native Cut/Copy/Paste/Select All                 |
 | View: Reload ⌘R (dev), Toggle DevTools ⌥⌘I (dev), Actual Size/Zoom In/Out | View: Reload Ctrl+R (dev), Toggle DevTools Ctrl+Shift+I (dev), Zoom |
-| Window: Minimize ⌘M | Window: Minimize |
-| Help: Keyboard Shortcuts ⇧/ | Help: Keyboard Shortcuts Shift+/ |
+| Window: Minimize ⌘M                                                       | Window: Minimize                                                    |
+| Help: Keyboard Shortcuts ⇧/                                               | Help: Keyboard Shortcuts Shift+/                                    |
 
 `File > Quit` is omitted on macOS (it belongs in the app menu). Platform differences handled via `process.platform === 'darwin'` branches in `electron/menu.js`.
 
@@ -251,10 +251,10 @@ Drag-drop is not tested (Playwright can't synthesize real OS drag events reliabl
 
 ## Risks
 
-| Risk | Likelihood | Mitigation |
-|---|---|---|
-| asar unpacking missed for a native dep | High | Explicit `asarUnpack` list in electron-builder config; test packaged build early |
-| Electron Node version mismatch with sharp/exiftool-vendored | Medium | Use `electron-rebuild` postinstall; pin Electron version |
-| Playwright Electron launch flaky in dev | Medium | Use `_electron.launch({ executablePath: electronBinary })`, wait for `app-ready` event before queries |
-| First-launch Gatekeeper block confuses user | Low | Document "right-click → Open" in a BUILDING.md file |
-| dnglab not in PATH on first install | Low | UI disables button with install instructions in tooltip |
+| Risk                                                        | Likelihood | Mitigation                                                                                            |
+| ----------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| asar unpacking missed for a native dep                      | High       | Explicit `asarUnpack` list in electron-builder config; test packaged build early                      |
+| Electron Node version mismatch with sharp/exiftool-vendored | Medium     | Use `electron-rebuild` postinstall; pin Electron version                                              |
+| Playwright Electron launch flaky in dev                     | Medium     | Use `_electron.launch({ executablePath: electronBinary })`, wait for `app-ready` event before queries |
+| First-launch Gatekeeper block confuses user                 | Low        | Document "right-click → Open" in a BUILDING.md file                                                   |
+| dnglab not in PATH on first install                         | Low        | UI disables button with install instructions in tooltip                                               |
