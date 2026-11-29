@@ -48,14 +48,15 @@ The stage is detected from the source path (no user input needed). Header displa
 
 Replace the cycling P key with three dedicated keys that also auto-advance:
 
-| Key | Action | Stages |
-|---|---|---|
-| **P** | Mark Keep + advance | CULL |
+| Key   | Action                       | Stages       |
+| ----- | ---------------------------- | ------------ |
+| **P** | Mark Keep + advance          | CULL         |
 | **F** | Mark Favorite/Hero + advance | CULL, HEROES |
-| **X** | Mark Reject + advance | CULL, HEROES |
-| **U** | Unmark + advance | All |
+| **X** | Mark Reject + advance        | CULL, HEROES |
+| **U** | Unmark + advance             | All          |
 
 Mouse:
+
 - **Click** — toggle Keep on/off
 - **Double-click** — promote to Favorite
 - **Cmd+click** — toggle Reject
@@ -64,6 +65,7 @@ Mouse:
 - **Option+click** — peek lightbox (existing)
 
 Behavior differences by stage:
+
 - In CULL, F means "spark" (will be sorted to `Favorites - MM-YYYY/`).
 - In HEROES, F means "promote to hero" (will move to `Favorites/` subfolder).
 - In FINAL, marking is disabled by default (the viewer is for editing handoff, not sorting). Press any of P/F/X in FINAL triggers a toast: "This is the final selection. Go back to pick more."
@@ -97,13 +99,14 @@ The same pattern applies after `/folder/:folder/save-favorites`:
 
 ```
 Promoted 12 images to Favorites
-  
+
   [ Open Favorites ]   [ Keep Reviewing ]   [ Done ]
 ```
 
 ### 5. Action bar consolidation
 
 Remove duplicate action buttons from the header. Header keeps only:
+
 - Stage indicator pill
 - Progress stats (always visible when in CULL/HEROES/FINAL)
 - Thumbnail size slider
@@ -111,18 +114,18 @@ Remove duplicate action buttons from the header. Header keeps only:
 
 The floating action bar shows context-aware buttons:
 
-| Stage | Condition | Buttons |
-|---|---|---|
-| CULL | marks exist | Sort to Folders |
-| HEROES | marks exist | Promote to Favorites |
-| FINAL | raw files exist | Convert to DNG |
-| FINAL | Favorites folder exists | Edit in Lightroom |
-| Any | conversion in progress | (progress indicator replaces buttons) |
+| Stage  | Condition               | Buttons                               |
+| ------ | ----------------------- | ------------------------------------- |
+| CULL   | marks exist             | Sort to Folders                       |
+| HEROES | marks exist             | Promote to Favorites                  |
+| FINAL  | raw files exist         | Convert to DNG                        |
+| FINAL  | Favorites folder exists | Edit in Lightroom                     |
+| Any    | conversion in progress  | (progress indicator replaces buttons) |
 
 ### 6. Progressive depth hints
 
 - Persistent `?` button in the bottom-right corner of the window, always visible. Opens the existing shortcuts overlay.
-- First-run coach marks: on first load of any folder, a one-time overlay briefly shows: *"P to keep · F to favorite · X to reject · Space to preview"*. Dismisses on any keypress or after 3 seconds.
+- First-run coach marks: on first load of any folder, a one-time overlay briefly shows: _"P to keep · F to favorite · X to reject · Space to preview"_. Dismisses on any keypress or after 3 seconds.
 - Small hint strip at the bottom of the screen during CULL/HEROES (when sidebar closed): a subtle row of `P keep · F fav · X reject · Space preview · ? more`. Toggleable from settings (default on).
 
 ### 7. Optimistic marking + batched sync
@@ -130,6 +133,7 @@ The floating action bar shows context-aware buttons:
 Client updates the grid state and emits events instantly. Network sync happens via a debounced queue (150ms window). Rapid keystrokes coalesce into batch API calls to `/api/mark-batch` instead of firing individual `/api/mark` requests. If a request fails, show a single error toast and roll back affected images.
 
 Implementation: introduce a `markQueue` module on the client that:
+
 - Holds pending marks in a map keyed by filename
 - On each mark, updates UI immediately
 - Starts/resets a debounce timer on each new mark
@@ -143,6 +147,7 @@ The existing `POST /folder/:folder/save-favorites` backend endpoint becomes reac
 ### 9. Undo polish
 
 Existing undo backend stays. Fix the toast text:
+
 - Single mark: `Undid mark (IMG_1414.CR3)`
 - Batch mark: `Undid range (40 images)`
 - Rotation: `Undid rotation (IMG_1414.CR3)` (new; currently no undo for rotation — out of scope for this spec)
@@ -150,6 +155,7 @@ Existing undo backend stays. Fix the toast text:
 ### 10. Window/state persistence (Electron prep)
 
 Save these to `~/.shelf/config.json` on change:
+
 - `recentShoots`: array of last 10 opened paths
 - `windowBounds`: `{x, y, width, height}` (set only in Electron shell)
 - `hintStripVisible`: boolean for the bottom hint strip

@@ -14,28 +14,28 @@
 
 ## File Structure
 
-| File | Action | Responsibility |
-|---|---|---|
-| `electron/main.js` | Create | App lifecycle, BrowserWindow, spawn server |
-| `electron/preload.js` | Create | Expose `window.shelf` bridge API |
-| `electron/server-process.js` | Create | Child process wrapper for Express |
-| `electron/window-state.js` | Create | Save/restore window bounds, display validation |
-| `electron/menu.js` | Create | Native menu (platform-aware) |
-| `electron/ipc.js` | Create | IPC handlers: pick-folder |
-| `electron/notifications.js` | Create | Native notifications + progress bar |
-| `electron/icon/source.png` | Generated | 1024x1024 elf icon (by build-icon.mjs) |
-| `scripts/build-icon.mjs` | Create | Rasterize favicon.svg → source.png |
-| `server/index.js` | Modify | Serve `dist/` in production, honor SHELF_DIST_PATH |
-| `server/routes/convert.js` | Modify | Hardcoded dnglab PATH candidates |
-| `client/src/ingest.js` | Modify | Expose pickFolder via window.shelf IPC |
-| `client/src/main.js` | Modify | Try window.shelf.pickFolder first |
-| `package.json` | Modify | Add deps, scripts, electron-builder config |
-| `playwright.config.js` | Create | Playwright Electron configuration |
-| `test/helpers.js` | Create | `launchApp()`, mock helpers |
-| `test/fixtures/` | Create | Tiny DNG fixtures for tests |
-| `test/e2e/*.spec.js` | Create | 6 E2E tests |
-| `start.command` | Delete | Dead launcher |
-| `start.bat` | Delete | Dead launcher |
+| File                         | Action    | Responsibility                                     |
+| ---------------------------- | --------- | -------------------------------------------------- |
+| `electron/main.js`           | Create    | App lifecycle, BrowserWindow, spawn server         |
+| `electron/preload.js`        | Create    | Expose `window.shelf` bridge API                   |
+| `electron/server-process.js` | Create    | Child process wrapper for Express                  |
+| `electron/window-state.js`   | Create    | Save/restore window bounds, display validation     |
+| `electron/menu.js`           | Create    | Native menu (platform-aware)                       |
+| `electron/ipc.js`            | Create    | IPC handlers: pick-folder                          |
+| `electron/notifications.js`  | Create    | Native notifications + progress bar                |
+| `electron/icon/source.png`   | Generated | 1024x1024 elf icon (by build-icon.mjs)             |
+| `scripts/build-icon.mjs`     | Create    | Rasterize favicon.svg → source.png                 |
+| `server/index.js`            | Modify    | Serve `dist/` in production, honor SHELF_DIST_PATH |
+| `server/routes/convert.js`   | Modify    | Hardcoded dnglab PATH candidates                   |
+| `client/src/ingest.js`       | Modify    | Expose pickFolder via window.shelf IPC             |
+| `client/src/main.js`         | Modify    | Try window.shelf.pickFolder first                  |
+| `package.json`               | Modify    | Add deps, scripts, electron-builder config         |
+| `playwright.config.js`       | Create    | Playwright Electron configuration                  |
+| `test/helpers.js`            | Create    | `launchApp()`, mock helpers                        |
+| `test/fixtures/`             | Create    | Tiny DNG fixtures for tests                        |
+| `test/e2e/*.spec.js`         | Create    | 6 E2E tests                                        |
+| `start.command`              | Delete    | Dead launcher                                      |
+| `start.bat`                  | Delete    | Dead launcher                                      |
 
 ---
 
@@ -55,6 +55,7 @@ npm install --save-dev electron@33 electron-builder@25 @playwright/test@1.49 get
 ```bash
 cd ~/projects/elf/photography-shelf && node -p "const p = require('./package.json'); ({electron: p.devDependencies.electron, builder: p.devDependencies['electron-builder'], playwright: p.devDependencies['@playwright/test']})"
 ```
+
 Expected: All three printed with versions starting `^33`, `^25`, `^1.49`.
 
 - [ ] **Step 3: Add scripts to package.json**
@@ -69,6 +70,7 @@ In `package.json`, update the `"scripts"` block to add Electron and test scripts
 ```
 
 Install `wait-on` too:
+
 ```bash
 cd ~/projects/elf/photography-shelf && npm install --save-dev wait-on@8
 ```
@@ -86,6 +88,7 @@ git commit -m "feat: add electron, electron-builder, playwright, wait-on dev dep
 ## Task 2: Icon Generation
 
 **Files:**
+
 - Create: `scripts/build-icon.mjs`
 - Create: `electron/icon/source.png` (generated)
 
@@ -113,11 +116,15 @@ async function main() {
 
   // The SVG is 28x24. Render to 1024 square with padding for a dock-friendly icon.
   // Use density to get crisp pixels, then scale with nearest-neighbor.
-  const INNER = 800;   // elf pixels area
+  const INNER = 800; // elf pixels area
   const PAD = (1024 - INNER) / 2;
 
   const elf = await sharp(svg, { density: 600 })
-    .resize(INNER, INNER, { kernel: 'nearest', fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .resize(INNER, INNER, {
+      kernel: 'nearest',
+      fit: 'contain',
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
     .png()
     .toBuffer();
 
@@ -125,7 +132,7 @@ async function main() {
   const bg = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
        <rect width="1024" height="1024" rx="180" ry="180" fill="#1e1e2e"/>
-     </svg>`
+     </svg>`,
   );
 
   await sharp(bg)
@@ -136,7 +143,10 @@ async function main() {
   console.log('Icon written to', OUT_PATH);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
 ```
 
 - [ ] **Step 2: Run it and verify the icon**
@@ -144,12 +154,15 @@ main().catch(e => { console.error(e); process.exit(1); });
 ```bash
 cd ~/projects/elf/photography-shelf && node scripts/build-icon.mjs
 ```
+
 Expected: `Icon written to .../electron/icon/source.png`
 
 Verify with:
+
 ```bash
 cd ~/projects/elf/photography-shelf && file electron/icon/source.png
 ```
+
 Expected: `PNG image data, 1024 x 1024, 8-bit/color RGBA, non-interlaced`
 
 - [ ] **Step 3: Commit**
@@ -165,6 +178,7 @@ git commit -m "feat: add icon build script (pixel elf → 1024 PNG)"
 ## Task 3: Server Production Mode + dnglab PATH Fix
 
 **Files:**
+
 - Modify: `server/index.js`
 - Modify: `server/routes/convert.js`
 
@@ -182,8 +196,9 @@ Replace the file after the imports to add production static serving. After the r
 ```js
 // In production, serve the Vite-built static files (and SPA fallback)
 if (process.env.NODE_ENV === 'production') {
-  const distPath = process.env.SHELF_DIST_PATH
-    || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+  const distPath =
+    process.env.SHELF_DIST_PATH ||
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
   app.use(express.static(distPath));
   app.get(/^(?!\/api\/).*/, (_req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
@@ -199,9 +214,9 @@ Replace the `findDnglab` function in `server/routes/convert.js`:
 
 ```js
 const DNGLAB_CANDIDATES = [
-  '/opt/homebrew/bin/dnglab',     // macOS Apple Silicon
-  '/usr/local/bin/dnglab',        // macOS Intel
-  '/usr/bin/dnglab',              // Linux-style
+  '/opt/homebrew/bin/dnglab', // macOS Apple Silicon
+  '/usr/local/bin/dnglab', // macOS Intel
+  '/usr/bin/dnglab', // Linux-style
   'C:\\ProgramData\\chocolatey\\bin\\dnglab.exe', // Windows Chocolatey
 ];
 
@@ -225,13 +240,16 @@ async function findDnglab() {
 ```bash
 cd ~/projects/elf/photography-shelf && pm stop shelf && pm start shelf && sleep 3 && curl -s http://localhost:23714/api/health
 ```
+
 Expected: `{"ok":true,...}`
 
 Test has-convertible still works:
+
 ```bash
 FAVS="/Users/someone/media/photography/2026-03 - Rooftop Portraits/keeps/Favorites"
 curl -s "http://localhost:23714/api/has-convertible?source=$(python3 -c "import urllib.parse; print(urllib.parse.quote('$FAVS'))")"
 ```
+
 Expected: `{"hasConvertible":false,"count":0}` (or similar — endpoint functional)
 
 - [ ] **Step 4: Commit**
@@ -247,6 +265,7 @@ git commit -m "feat: server production static serving + dnglab PATH candidates"
 ## Task 4: Electron server-process.js
 
 **Files:**
+
 - Create: `electron/server-process.js`
 
 - [ ] **Step 1: Create the child-process wrapper**
@@ -339,6 +358,7 @@ git commit -m "feat: electron server-process wrapper (spawn, lifecycle)"
 ## Task 5: Electron window-state.js
 
 **Files:**
+
 - Create: `electron/window-state.js`
 
 - [ ] **Step 1: Create window state utility**
@@ -360,9 +380,12 @@ function boundsOnScreen(bounds) {
     const { x, y, width, height } = d.bounds;
     // Require the window's top-left to be within some display
     if (
-      bounds.x >= x - 50 && bounds.x < x + width - 100 &&
-      bounds.y >= y - 50 && bounds.y < y + height - 100
-    ) return true;
+      bounds.x >= x - 50 &&
+      bounds.x < x + width - 100 &&
+      bounds.y >= y - 50 &&
+      bounds.y < y + height - 100
+    )
+      return true;
   }
   return false;
 }
@@ -407,6 +430,7 @@ git commit -m "feat: window state save/restore with display validation"
 ## Task 6: Electron main.js + preload.js + ipc.js
 
 **Files:**
+
 - Create: `electron/main.js`
 - Create: `electron/preload.js`
 - Create: `electron/ipc.js`
@@ -564,19 +588,24 @@ app.on('before-quit', () => {
 - [ ] **Step 4: Test dev launch**
 
 First ensure pm has Shelf server running on 23714:
+
 ```bash
 pm status | grep -i shelf
 ```
+
 If not alive, `pm start shelf`.
 
 Then launch Electron directly against the existing dev server:
+
 ```bash
 cd ~/projects/elf/photography-shelf && SHELF_SERVER_PORT=23714 npx electron electron/main.js &
 sleep 5
 ```
+
 Expected: an Electron window opens showing the Shelf welcome screen. (You may need to wait for Vite to be ready — if it shows an error page, that's fine for this task, we're verifying the window opens.)
 
 Kill the Electron process:
+
 ```bash
 pkill -f 'electron/main.js' || true
 ```
@@ -594,6 +623,7 @@ git commit -m "feat: electron main process, preload bridge, IPC handlers"
 ## Task 7: Electron menu.js
 
 **Files:**
+
 - Create: `electron/menu.js`
 
 - [ ] **Step 1: Create platform-aware menu**
@@ -615,7 +645,7 @@ async function openFolder(mainWindow, serverPort) {
   if (result.canceled || result.filePaths.length === 0) return;
   // Tell the renderer to load this folder via the same ingest flow as drag-drop
   mainWindow.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(result.filePaths[0])} } }))`
+    `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(result.filePaths[0])} } }))`,
   );
 }
 
@@ -633,11 +663,11 @@ function recentSubmenu(recent, mainWindow) {
   if (recent.length === 0) {
     return [{ label: 'No Recent Shoots', enabled: false }];
   }
-  return recent.map(p => ({
+  return recent.map((p) => ({
     label: p.split('/').slice(-2).join('/'),
     click: () => {
       mainWindow.webContents.executeJavaScript(
-        `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(p)} } }))`
+        `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(p)} } }))`,
       );
     },
   }));
@@ -647,24 +677,32 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
   const recent = await fetchRecentShoots(serverPort);
 
   const template = [
-    ...(isMac ? [{
-      label: app.name,
-      submenu: [
-        { role: 'about' },
-        { type: 'separator' },
-        { role: 'services' },
-        { type: 'separator' },
-        { role: 'hide' },
-        { role: 'hideOthers' },
-        { role: 'unhide' },
-        { type: 'separator' },
-        { role: 'quit' },
-      ],
-    }] : []),
+    ...(isMac
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { role: 'about' },
+              { type: 'separator' },
+              { role: 'services' },
+              { type: 'separator' },
+              { role: 'hide' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit' },
+            ],
+          },
+        ]
+      : []),
     {
       label: 'File',
       submenu: [
-        { label: 'New Shoot', accelerator: isMac ? 'Cmd+O' : 'Ctrl+O', click: () => openFolder(mainWindow, serverPort) },
+        {
+          label: 'New Shoot',
+          accelerator: isMac ? 'Cmd+O' : 'Ctrl+O',
+          click: () => openFolder(mainWindow, serverPort),
+        },
         { label: 'Open Recent', submenu: recentSubmenu(recent, mainWindow) },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
@@ -673,11 +711,15 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
     {
       label: 'Edit',
       submenu: [
-        { label: 'Undo', accelerator: isMac ? 'Cmd+Z' : 'Ctrl+Z', click: () => {
-          mainWindow.webContents.executeJavaScript(
-            `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, ctrlKey: true, bubbles: true }))`
-          );
-        }},
+        {
+          label: 'Undo',
+          accelerator: isMac ? 'Cmd+Z' : 'Ctrl+Z',
+          click: () => {
+            mainWindow.webContents.executeJavaScript(
+              `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, ctrlKey: true, bubbles: true }))`,
+            );
+          },
+        },
         { type: 'separator' },
         { role: 'cut' },
         { role: 'copy' },
@@ -688,11 +730,7 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
     {
       label: 'View',
       submenu: [
-        ...(isDev ? [
-          { role: 'reload' },
-          { role: 'toggleDevTools' },
-          { type: 'separator' },
-        ] : []),
+        ...(isDev ? [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }] : []),
         { role: 'resetZoom' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },
@@ -710,11 +748,15 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
     {
       label: 'Help',
       submenu: [
-        { label: 'Keyboard Shortcuts', accelerator: 'Shift+/', click: () => {
-          mainWindow.webContents.executeJavaScript(
-            `document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }))`
-          );
-        }},
+        {
+          label: 'Keyboard Shortcuts',
+          accelerator: 'Shift+/',
+          click: () => {
+            mainWindow.webContents.executeJavaScript(
+              `document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }))`,
+            );
+          },
+        },
       ],
     },
   ];
@@ -728,10 +770,10 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
 In `client/src/main.js`, inside `DOMContentLoaded`, add:
 
 ```js
-  // Electron menu → renderer bridge for "Open Folder" / "Open Recent"
-  window.addEventListener('shelf:load-folder', (e) => {
-    if (e.detail && e.detail.path) loadSource(e.detail.path);
-  });
+// Electron menu → renderer bridge for "Open Folder" / "Open Recent"
+window.addEventListener('shelf:load-folder', (e) => {
+  if (e.detail && e.detail.path) loadSource(e.detail.path);
+});
 ```
 
 - [ ] **Step 3: Commit**
@@ -747,6 +789,7 @@ git commit -m "feat: native menu with File/Edit/View/Window/Help + recent shoots
 ## Task 8: Client — window.shelf.pickFolder + Notification/Progress
 
 **Files:**
+
 - Modify: `client/src/main.js`
 - Modify: `client/src/ingest.js`
 
@@ -774,25 +817,28 @@ The rest of `selectDirectory` (handling `data.path`, list-dir call, picker modal
 In `client/src/main.js`, in the `handleSort` function's success path (after the `showSortBridge` call), add:
 
 ```js
-    if (window.shelf && window.shelf.showNotification) {
-      window.shelf.showNotification('Sort complete', `Sorted ${Object.values(data.moved).reduce((a,b) => a+b, 0)} images`);
-    }
+if (window.shelf && window.shelf.showNotification) {
+  window.shelf.showNotification(
+    'Sort complete',
+    `Sorted ${Object.values(data.moved).reduce((a, b) => a + b, 0)} images`,
+  );
+}
 ```
 
 Same pattern in `handleConvert` success path (after the toast), add:
 
 ```js
-    if (window.shelf && window.shelf.showNotification) {
-      window.shelf.showNotification('DNG conversion complete', `Converted ${data.converted} images`);
-    }
+if (window.shelf && window.shelf.showNotification) {
+  window.shelf.showNotification('DNG conversion complete', `Converted ${data.converted} images`);
+}
 ```
 
 Same in `handlePromoteFavorites` success path (after the toast/bridge), add:
 
 ```js
-    if (window.shelf && window.shelf.showNotification) {
-      window.shelf.showNotification('Promoted to Favorites', `Moved ${data.moved} heroes`);
-    }
+if (window.shelf && window.shelf.showNotification) {
+  window.shelf.showNotification('Promoted to Favorites', `Moved ${data.moved} heroes`);
+}
 ```
 
 - [ ] **Step 3: Wire progress bar during DNG conversion**
@@ -800,13 +846,15 @@ Same in `handlePromoteFavorites` success path (after the toast/bridge), add:
 In `handleConvert` in main.js, the function currently does a single POST and shows an indeterminate modal. The progress indicator can't be real-time without a streaming API, but we can still indicate "in progress" and "done":
 
 Before the `fetch('/api/convert', ...)` call, add:
+
 ```js
-    if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(2); // indeterminate (macOS shows pulse)
+if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(2); // indeterminate (macOS shows pulse)
 ```
 
 In the success path after the toast, and in the catch block, add:
+
 ```js
-    if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(-1); // clear
+if (window.shelf && window.shelf.setProgress) window.shelf.setProgress(-1); // clear
 ```
 
 - [ ] **Step 4: Commit**
@@ -822,6 +870,7 @@ git commit -m "feat: renderer uses window.shelf bridge for folder picker, notifi
 ## Task 9: Delete Dead Launchers
 
 **Files:**
+
 - Delete: `start.command`
 - Delete: `start.bat`
 
@@ -845,6 +894,7 @@ git commit -m "chore: remove dead start.command and start.bat launchers"
 ## Task 10: electron-builder Config
 
 **Files:**
+
 - Modify: `package.json`
 
 - [ ] **Step 1: Add main, build config, and asarUnpack to package.json**
@@ -904,6 +954,7 @@ Then add a `"build"` block (electron-builder config) at the top level:
 ```bash
 cd ~/projects/elf/photography-shelf && node -e "JSON.parse(require('fs').readFileSync('package.json'))"
 ```
+
 Expected: no output, exit code 0.
 
 - [ ] **Step 3: Commit**
@@ -925,6 +976,7 @@ This is a verification step for everything above.
 ```bash
 cd ~/projects/elf/photography-shelf && npm run build 2>&1 | tail -20
 ```
+
 Expected: Vite builds into `dist/`, no errors.
 
 - [ ] **Step 2: Run the packaged build**
@@ -945,6 +997,7 @@ sleep 4
 Expected: The app launches, shows a window with the welcome screen. Server is running inside the app (check with `lsof -i -P -n | grep LISTEN | grep Shelf` to see the server port).
 
 If the window is blank, check the logs:
+
 ```bash
 cat ~/Library/Logs/Shelf/*.log 2>/dev/null | tail -40
 ```
@@ -965,6 +1018,7 @@ git commit -m "fix: packaged build issues found during smoke test" --allow-empty
 ## Task 12: Playwright Config + Helpers + Fixtures
 
 **Files:**
+
 - Create: `playwright.config.js`
 - Create: `test/helpers.js`
 - Create: `test/fixtures/unsorted/` with 3 tiny DNG files
@@ -979,7 +1033,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './test/e2e',
   timeout: 30000,
-  fullyParallel: false,       // Electron tests should run sequentially
+  fullyParallel: false, // Electron tests should run sequentially
   workers: 1,
   reporter: 'list',
   use: {
@@ -1068,6 +1122,7 @@ git commit -m "test: playwright config + electron launch helpers + fixture gitig
 ## Task 13: Playwright Tests — Launch + Marking
 
 **Files:**
+
 - Create: `test/e2e/launch.spec.js`
 - Create: `test/e2e/marking.spec.js`
 
@@ -1147,14 +1202,17 @@ test('X key marks image as reject', async () => {
 - [ ] **Step 3: Run tests**
 
 Make sure pm-managed Shelf server is running:
+
 ```bash
 pm status | grep -i shelf
 ```
 
 Run tests:
+
 ```bash
 cd ~/projects/elf/photography-shelf && npx playwright test test/e2e/launch.spec.js test/e2e/marking.spec.js 2>&1 | tail -30
 ```
+
 Expected: 4/4 tests pass.
 
 - [ ] **Step 4: Commit**
@@ -1170,6 +1228,7 @@ git commit -m "test: playwright tests for app launch and P/F/X marking"
 ## Task 14: Playwright Tests — Stages + Rotation
 
 **Files:**
+
 - Create: `test/e2e/stages.spec.js`
 - Create: `test/e2e/rotation.spec.js`
 
@@ -1265,6 +1324,7 @@ test('Option+Right rotates image and refreshes thumbnail', async () => {
 ```bash
 cd ~/projects/elf/photography-shelf && npx playwright test test/e2e/stages.spec.js test/e2e/rotation.spec.js 2>&1 | tail -30
 ```
+
 Expected: 4/4 tests pass.
 
 - [ ] **Step 5: Commit**
@@ -1280,6 +1340,7 @@ git commit -m "test: stage detection + rotation regression tests"
 ## Task 15: Playwright Test — Lightroom Handoff
 
 **Files:**
+
 - Create: `test/e2e/lightroom.spec.js`
 
 - [ ] **Step 1: Create lightroom.spec.js**
@@ -1300,8 +1361,8 @@ test('Edit in Lightroom button triggers open-in-lightroom API', async () => {
   await expect(button).toBeVisible({ timeout: 5000 });
 
   // Intercept the API call — we verify it fires, not that Lightroom actually opens
-  const requestPromise = window.waitForRequest(req =>
-    req.url().includes('/api/open-in-lightroom') && req.method() === 'POST'
+  const requestPromise = window.waitForRequest(
+    (req) => req.url().includes('/api/open-in-lightroom') && req.method() === 'POST',
   );
 
   await button.click();
@@ -1319,6 +1380,7 @@ test('Edit in Lightroom button triggers open-in-lightroom API', async () => {
 ```bash
 cd ~/projects/elf/photography-shelf && npx playwright test test/e2e/lightroom.spec.js 2>&1 | tail -15
 ```
+
 Expected: 1/1 pass.
 
 NOTE: This test will actually open Lightroom. To avoid that, you can either accept it (Lightroom opens, test still passes because the API call fired), or run the test with a mock — but keep it simple and accept the Lightroom launch.
@@ -1360,6 +1422,7 @@ open ~/projects/elf/photography-shelf/dist-electron/Shelf-*.dmg
 Expected: DMG mounts showing Shelf.app with a link to Applications. User drags Shelf.app into Applications.
 
 Launch from Applications and verify:
+
 - Welcome screen appears
 - Stage pill, help button present
 - Native menu visible (macOS menu bar)

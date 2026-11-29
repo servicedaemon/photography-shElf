@@ -14,29 +14,30 @@
 
 ## File Structure
 
-| File | Action | Responsibility |
-|---|---|---|
-| `server/lib/stages.js` | Create | Detect stage from source path (CULL/HEROES/FINAL) |
-| `server/routes/images.js` | Modify | Return `stage` field in folder metadata |
-| `server/routes/config.js` | Modify | Add `recentShoots` to allowed config keys, add push-recent endpoint |
-| `server/test/stages.test.js` | Create | Unit tests for stage detection |
-| `client/src/stage.js` | Create | Client-side stage tracking + event |
-| `client/src/mark-queue.js` | Create | Debounced batch marking with rollback |
-| `client/src/ingest.js` | Create | Drag-drop + smart folder detection + recent shoots |
-| `client/src/hints.js` | Create | Persistent `?` button, coach marks, hint strip |
-| `client/src/events.js` | Modify | Add STAGE_CHANGED, MARK_ROLLBACK |
-| `client/src/selection.js` | Modify | Simplified click model using mark-queue |
-| `client/src/keyboard.js` | Modify | P/F/X/U dedicated keys, remove cycling |
-| `client/src/actions.js` | Modify | Stage-aware buttons, add Promote to Favorites |
-| `client/src/main.js` | Modify | Remove duplicate header buttons, add bridge cards, integrate ingest |
-| `client/src/grid.js` | Modify | Drag-drop handling on root container, simplified click |
-| `client/styles/` | Modify | Minor styles for stage pill, hint strip, coach marks |
+| File                         | Action | Responsibility                                                      |
+| ---------------------------- | ------ | ------------------------------------------------------------------- |
+| `server/lib/stages.js`       | Create | Detect stage from source path (CULL/HEROES/FINAL)                   |
+| `server/routes/images.js`    | Modify | Return `stage` field in folder metadata                             |
+| `server/routes/config.js`    | Modify | Add `recentShoots` to allowed config keys, add push-recent endpoint |
+| `server/test/stages.test.js` | Create | Unit tests for stage detection                                      |
+| `client/src/stage.js`        | Create | Client-side stage tracking + event                                  |
+| `client/src/mark-queue.js`   | Create | Debounced batch marking with rollback                               |
+| `client/src/ingest.js`       | Create | Drag-drop + smart folder detection + recent shoots                  |
+| `client/src/hints.js`        | Create | Persistent `?` button, coach marks, hint strip                      |
+| `client/src/events.js`       | Modify | Add STAGE_CHANGED, MARK_ROLLBACK                                    |
+| `client/src/selection.js`    | Modify | Simplified click model using mark-queue                             |
+| `client/src/keyboard.js`     | Modify | P/F/X/U dedicated keys, remove cycling                              |
+| `client/src/actions.js`      | Modify | Stage-aware buttons, add Promote to Favorites                       |
+| `client/src/main.js`         | Modify | Remove duplicate header buttons, add bridge cards, integrate ingest |
+| `client/src/grid.js`         | Modify | Drag-drop handling on root container, simplified click              |
+| `client/styles/`             | Modify | Minor styles for stage pill, hint strip, coach marks                |
 
 ---
 
 ## Task 1: Server — Stage Detection Module
 
 **Files:**
+
 - Create: `server/lib/stages.js`
 - Create: `server/test/stages.test.js`
 
@@ -50,7 +51,10 @@ import assert from 'node:assert/strict';
 import { detectStage } from '../lib/stages.js';
 
 test('detectStage: Favorites subfolder is FINAL', () => {
-  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Shoot/Favorites'), 'FINAL');
+  assert.equal(
+    detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Shoot/Favorites'),
+    'FINAL',
+  );
 });
 
 test('detectStage: Favorites - MM-YYYY folder is FINAL', () => {
@@ -58,7 +62,10 @@ test('detectStage: Favorites - MM-YYYY folder is FINAL', () => {
 });
 
 test('detectStage: Keeps - MM-YYYY folder is HEROES', () => {
-  assert.equal(detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'), 'HEROES');
+  assert.equal(
+    detectStage('/Users/someone/Pictures/sorted/Keeps - 04-2026 - Rooftop Portraits'),
+    'HEROES',
+  );
 });
 
 test('detectStage: arbitrary folder is CULL', () => {
@@ -127,6 +134,7 @@ git commit -m "feat: add server-side stage detection (CULL/HEROES/FINAL)"
 ## Task 2: Server — Include Stage in API + Recent Shoots
 
 **Files:**
+
 - Modify: `server/routes/images.js` (add stage to `/images` response)
 - Modify: `server/routes/config.js` (add `recentShoots` allowlist + `/recent-shoots` endpoints)
 
@@ -171,53 +179,53 @@ cd ~/projects/elf/photography-shelf && grep -n "fetch.*api/images" client/src/*.
 In `client/src/main.js`, in the `loadSource` function, change:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(dir)}`);
-    const images = await res.json();
+const res = await fetch(`/api/images?source=${encodeURIComponent(dir)}`);
+const images = await res.json();
 ```
 
 to:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(dir)}`);
-    const data = await res.json();
-    const images = Array.isArray(data) ? data : data.images;
-    const stage = Array.isArray(data) ? 'CULL' : data.stage;
+const res = await fetch(`/api/images?source=${encodeURIComponent(dir)}`);
+const data = await res.json();
+const images = Array.isArray(data) ? data : data.images;
+const stage = Array.isArray(data) ? 'CULL' : data.stage;
 ```
 
 And update the `setGridData(images, source, '', 'card')` line to pass stage:
 
 ```js
-    bus.emit(EVENTS.MODE_CHANGED, { newMode: 'card', newSource: source, newFolder: '', stage });
-    setGridData(images, source, '', 'card');
+bus.emit(EVENTS.MODE_CHANGED, { newMode: 'card', newSource: source, newFolder: '', stage });
+setGridData(images, source, '', 'card');
 ```
 
 Same change in the `refresh` function at the bottom of main.js — replace:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(source)}`);
-    const images = await res.json();
+const res = await fetch(`/api/images?source=${encodeURIComponent(source)}`);
+const images = await res.json();
 ```
 
 with:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(source)}`);
-    const data = await res.json();
-    const images = Array.isArray(data) ? data : data.images;
+const res = await fetch(`/api/images?source=${encodeURIComponent(source)}`);
+const data = await res.json();
+const images = Array.isArray(data) ? data : data.images;
 ```
 
 Similarly, update `client/src/actions.js` where it fetches `/api/images` for favorites folder detection. Change:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(favPath)}`);
-    hasFavoritesFolder = res.ok;
+const res = await fetch(`/api/images?source=${encodeURIComponent(favPath)}`);
+hasFavoritesFolder = res.ok;
 ```
 
 to:
 
 ```js
-    const res = await fetch(`/api/images?source=${encodeURIComponent(favPath)}`);
-    hasFavoritesFolder = res.ok;
+const res = await fetch(`/api/images?source=${encodeURIComponent(favPath)}`);
+hasFavoritesFolder = res.ok;
 ```
 
 (no change needed — only checks `res.ok`)
@@ -227,7 +235,14 @@ to:
 In `server/routes/config.js`, find the `allowed` array (around line 21) and update:
 
 ```js
-  const allowed = ['sortDir', 'thumbSize', 'defaultSource', 'recentShoots', 'hintStripVisible', 'windowBounds'];
+const allowed = [
+  'sortDir',
+  'thumbSize',
+  'defaultSource',
+  'recentShoots',
+  'hintStripVisible',
+  'windowBounds',
+];
 ```
 
 Add a dedicated endpoint for pushing a recent shoot (easier than full config PUT). After the existing config endpoints:
@@ -241,7 +256,7 @@ configRoutes.post('/recent-shoots/push', (req, res) => {
   }
   const current = getConfig();
   const list = Array.isArray(current.recentShoots) ? current.recentShoots : [];
-  const deduped = [p, ...list.filter(x => x !== p)].slice(0, 10);
+  const deduped = [p, ...list.filter((x) => x !== p)].slice(0, 10);
   current.recentShoots = deduped;
   setConfig(current);
   res.json({ recentShoots: deduped });
@@ -279,6 +294,7 @@ git commit -m "feat: return stage in /api/images and persist recentShoots"
 ## Task 3: Client — Stage Tracking Module + Events
 
 **Files:**
+
 - Create: `client/src/stage.js`
 - Modify: `client/src/events.js`
 - Modify: `client/src/main.js` (pass stage through MODE_CHANGED)
@@ -329,7 +345,7 @@ import { initStage, getStage } from './stage.js';
 Call `initStage()` inside the `DOMContentLoaded` handler, right after `initUndo();`:
 
 ```js
-  initStage();
+initStage();
 ```
 
 - [ ] **Step 4: Manual verify**
@@ -337,11 +353,11 @@ Call `initStage()` inside the `DOMContentLoaded` handler, right after `initUndo(
 Add temporary console log to verify — in stage.js inside the handler:
 
 ```js
-    if (newStage !== currentStage) {
-      currentStage = newStage;
-      console.log('[stage]', currentStage);
-      bus.emit(EVENTS.STAGE_CHANGED, { stage: currentStage });
-    }
+if (newStage !== currentStage) {
+  currentStage = newStage;
+  console.log('[stage]', currentStage);
+  bus.emit(EVENTS.STAGE_CHANGED, { stage: currentStage });
+}
 ```
 
 Open the app, load the Rooftop Portraits Favorites folder, verify console logs `[stage] FINAL`. Load an unsorted folder, verify `[stage] CULL`. Remove the console.log after verifying.
@@ -359,6 +375,7 @@ git commit -m "feat: client-side stage tracking module"
 ## Task 4: Client — New Keybindings (P/F/X/U)
 
 **Files:**
+
 - Modify: `client/src/selection.js` (add `markKeep`, `markFavorite`, `markReject`, `unmark` + advance helper)
 - Modify: `client/src/keyboard.js` (replace P cycle with direct keys, add F/U)
 
@@ -423,9 +440,15 @@ function markCurrent(status) {
   advanceToNextUnmarked();
 }
 
-export function keepAndAdvance() { markCurrent('keep'); }
-export function favoriteAndAdvance() { markCurrent('favorite'); }
-export function unmarkAndAdvance() { markCurrent('unmarked'); }
+export function keepAndAdvance() {
+  markCurrent('keep');
+}
+export function favoriteAndAdvance() {
+  markCurrent('favorite');
+}
+export function unmarkAndAdvance() {
+  markCurrent('unmarked');
+}
 ```
 
 Remove the now-unused `CYCLE` array and `nextInCycle` function from selection.js.
@@ -484,7 +507,12 @@ export function toggleFavorite(index) {
 In `client/src/keyboard.js`, replace the imports from selection.js:
 
 ```js
-import { keepAndAdvance, favoriteAndAdvance, rejectAndAdvance, unmarkAndAdvance } from './selection.js';
+import {
+  keepAndAdvance,
+  favoriteAndAdvance,
+  rejectAndAdvance,
+  unmarkAndAdvance,
+} from './selection.js';
 ```
 
 Replace the P/X key handling block (around lines 93-103) with P/F/X/U:
@@ -518,19 +546,49 @@ Replace the P/X key handling block (around lines 93-103) with P/F/X/U:
 Update the shortcuts overlay text (inside `showShortcutsOverlay`) — replace the "Sorting" section:
 
 ```js
-      <div class="shortcut-group">
-        <h3>Marking</h3>
-        <div class="shortcut-row"><span class="desc">Keep</span><span class="keys">P</span></div>
-        <div class="shortcut-row"><span class="desc">Favorite</span><span class="keys">F</span></div>
-        <div class="shortcut-row"><span class="desc">Reject</span><span class="keys">X</span></div>
-        <div class="shortcut-row"><span class="desc">Unmark</span><span class="keys">U</span></div>
-        <div class="shortcut-row"><span class="desc">Click (toggle keep)</span><span class="keys">Click</span></div>
-        <div class="shortcut-row"><span class="desc">Favorite</span><span class="keys">Double\u2011click</span></div>
-        <div class="shortcut-row"><span class="desc">Reject</span><span class="keys">\u2318+Click</span></div>
-        <div class="shortcut-row"><span class="desc">Range keep</span><span class="keys">Shift+Click</span></div>
-        <div class="shortcut-row"><span class="desc">Range reject</span><span class="keys">Shift+\u2318+Click</span></div>
-        <div class="shortcut-row"><span class="desc">Undo</span><span class="keys">\u2318+Z</span></div>
-      </div>
+<div class="shortcut-group">
+  <h3>Marking</h3>
+  <div class="shortcut-row">
+    <span class="desc">Keep</span>
+    <span class="keys">P</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Favorite</span>
+    <span class="keys">F</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Reject</span>
+    <span class="keys">X</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Unmark</span>
+    <span class="keys">U</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Click (toggle keep)</span>
+    <span class="keys">Click</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Favorite</span>
+    <span class="keys">Double\u2011click</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Reject</span>
+    <span class="keys">\u2318+Click</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Range keep</span>
+    <span class="keys">Shift+Click</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Range reject</span>
+    <span class="keys">Shift+\u2318+Click</span>
+  </div>
+  <div class="shortcut-row">
+    <span class="desc">Undo</span>
+    <span class="keys">\u2318+Z</span>
+  </div>
+</div>
 ```
 
 - [ ] **Step 3: Update grid.js double-click handler**
@@ -538,22 +596,23 @@ Update the shortcuts overlay text (inside `showShortcutsOverlay`) — replace th
 In `client/src/grid.js`, after the `click` handler inside `renderGrid`, add a `dblclick` handler:
 
 ```js
-    card.addEventListener('dblclick', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      bus.emit('select:favorite', { index: i });
-    });
+card.addEventListener('dblclick', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  bus.emit('select:favorite', { index: i });
+});
 ```
 
 In `client/src/selection.js`, add a bus listener inside `initSelection`:
 
 ```js
-  bus.on('select:favorite', ({ index }) => toggleFavorite(index));
+bus.on('select:favorite', ({ index }) => toggleFavorite(index));
 ```
 
 - [ ] **Step 4: Manual verify**
 
 Start the app, load a folder with images. Verify:
+
 - P marks image as keep (green badge) and advances
 - F marks image as favorite (gold badge) and advances
 - X marks image as reject and advances
@@ -577,6 +636,7 @@ git commit -m "feat: dedicated P/F/X/U keys replace P cycle; dblclick=favorite"
 ## Task 5: Client — Optimistic Marking Queue
 
 **Files:**
+
 - Create: `client/src/mark-queue.js`
 - Modify: `client/src/selection.js` (route all marks through the queue)
 
@@ -695,12 +755,13 @@ import { initMarkQueue } from './mark-queue.js';
 Call it in the `DOMContentLoaded` handler, after `initSelection()`:
 
 ```js
-  initMarkQueue();
+initMarkQueue();
 ```
 
 - [ ] **Step 4: Manual verify**
 
 Open the app, load a folder. Open browser DevTools → Network tab. Hold down P to rapidly mark many images. Verify:
+
 - Marks appear instantly in the grid (optimistic)
 - Network requests are coalesced — you see fewer `/api/mark-batch` requests than key presses (ideally 1 request per burst)
 - Killing the network (DevTools offline mode) and marking still updates UI; reconnecting shows a rollback toast or the mark gets re-queued on next action
@@ -718,6 +779,7 @@ git commit -m "feat: optimistic marking with debounced batch sync (150ms)"
 ## Task 6: Client — Stage-Aware Action Bar + Promote to Favorites
 
 **Files:**
+
 - Modify: `client/src/actions.js` (stage-based visibility, add Promote to Favorites)
 - Modify: `client/src/main.js` (handle `action:promote-favorites`)
 
@@ -796,7 +858,9 @@ async function checkFavoritesFolder() {
 }
 
 function countMarks(images) {
-  let keeps = 0, favs = 0, rejects = 0;
+  let keeps = 0,
+    favs = 0,
+    rejects = 0;
   for (const i of images) {
     const s = i.status || 'unmarked';
     if (s === 'keep') keeps++;
@@ -819,7 +883,9 @@ function updateActions() {
   }
 
   if (stage === 'HEROES' && favs > 0) {
-    buttons.push(`<button class="btn btn-primary" id="action-promote">Promote ${favs} to Favorites</button>`);
+    buttons.push(
+      `<button class="btn btn-primary" id="action-promote">Promote ${favs} to Favorites</button>`,
+    );
   }
 
   if (stage === 'FINAL' && hasConvertible) {
@@ -827,11 +893,15 @@ function updateActions() {
   }
 
   if (stage === 'FINAL' && hasFavoritesFolder) {
-    buttons.push(`<button class="btn btn-muted" id="action-open-editor">Edit in Lightroom</button>`);
+    buttons.push(
+      `<button class="btn btn-muted" id="action-open-editor">Edit in Lightroom</button>`,
+    );
   }
   // Also allow Lightroom handoff from HEROES if Favorites subfolder exists
   if (stage === 'HEROES' && hasFavoritesFolder) {
-    buttons.push(`<button class="btn btn-muted" id="action-open-editor">Edit Favorites in Lightroom</button>`);
+    buttons.push(
+      `<button class="btn btn-muted" id="action-open-editor">Edit Favorites in Lightroom</button>`,
+    );
   }
 
   if (buttons.length === 0) {
@@ -854,9 +924,15 @@ function updateActions() {
   actionsEl.innerHTML = countHtml + buttons.join('');
 
   document.getElementById('action-sort')?.addEventListener('click', () => bus.emit('action:sort'));
-  document.getElementById('action-promote')?.addEventListener('click', () => bus.emit('action:promote-favorites'));
-  document.getElementById('action-convert')?.addEventListener('click', () => bus.emit('action:convert'));
-  document.getElementById('action-open-editor')?.addEventListener('click', () => bus.emit('action:open-editor'));
+  document
+    .getElementById('action-promote')
+    ?.addEventListener('click', () => bus.emit('action:promote-favorites'));
+  document
+    .getElementById('action-convert')
+    ?.addEventListener('click', () => bus.emit('action:convert'));
+  document
+    .getElementById('action-open-editor')
+    ?.addEventListener('click', () => bus.emit('action:open-editor'));
 }
 ```
 
@@ -865,7 +941,7 @@ function updateActions() {
 In `client/src/main.js`, inside the `DOMContentLoaded` handler after the other action listeners:
 
 ```js
-  bus.on('action:promote-favorites', handlePromoteFavorites);
+bus.on('action:promote-favorites', handlePromoteFavorites);
 ```
 
 Add the handler function (near `handleConvert` and `handleOpenEditor`):
@@ -873,7 +949,7 @@ Add the handler function (near `handleConvert` and `handleOpenEditor`):
 ```js
 async function handlePromoteFavorites() {
   const images = getImages();
-  const favs = images.filter(i => (i.status || 'unmarked') === 'favorite');
+  const favs = images.filter((i) => (i.status || 'unmarked') === 'favorite');
 
   if (favs.length === 0) {
     showToast('No favorites marked', 'error');
@@ -891,13 +967,15 @@ async function handlePromoteFavorites() {
 
   try {
     // First, persist favorites to the .favorites-state.json file (parallel)
-    await Promise.all(favs.map(img =>
-      fetch(`/api/folder/${encodeURIComponent(folderName)}/mark`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: img.filename, status: 'favorite' }),
-      })
-    ));
+    await Promise.all(
+      favs.map((img) =>
+        fetch(`/api/folder/${encodeURIComponent(folderName)}/mark`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: img.filename, status: 'favorite' }),
+        }),
+      ),
+    );
 
     // Then trigger the save-favorites move
     const res = await fetch(`/api/folder/${encodeURIComponent(folderName)}/save-favorites`, {
@@ -953,6 +1031,7 @@ function showPromoteBridge(count, folderName) {
 - [ ] **Step 3: Manual verify**
 
 Navigate into a Keeps folder, mark a few as favorite with F key, click "Promote N to Favorites" button. Verify:
+
 - Confirmation modal appears
 - On confirm: backend moves files to `Favorites/` subfolder
 - Bridge card appears with three options
@@ -973,6 +1052,7 @@ git commit -m "feat: stage-aware action bar + Promote to Favorites flow"
 ## Task 7: Client — Post-Sort Bridge Card
 
 **Files:**
+
 - Modify: `client/src/main.js` (replace post-sort reset with bridge card)
 
 - [ ] **Step 1: Replace handleSort to use the bridge**
@@ -1058,6 +1138,7 @@ function showSortBridge(moved, keepsPath) {
 - [ ] **Step 2: Manual verify**
 
 Load a folder with raw images, mark a few as keep/favorite/reject, click "Sort to Folders", enter a name, confirm. Verify:
+
 - After sort completes, a bridge card appears (not the welcome screen)
 - "Pick Heroes" button appears if there are keeps
 - Clicking "Pick Heroes" navigates into the new Keeps folder (stage indicator should show HEROES)
@@ -1077,6 +1158,7 @@ git commit -m "feat: post-sort bridge card replaces immediate reset to welcome"
 ## Task 8: Client — Remove Duplicate Header Buttons
 
 **Files:**
+
 - Modify: `client/src/main.js` (strip `renderHeader` of duplicated action buttons)
 
 - [ ] **Step 1: Simplify renderHeader**
@@ -1179,7 +1261,7 @@ Add to the most appropriate CSS file (or create `client/styles/stage.css` and im
 If you create a new CSS file, import it in `client/index.html`:
 
 ```html
-<link rel="stylesheet" href="./styles/stage.css">
+<link rel="stylesheet" href="./styles/stage.css" />
 ```
 
 - [ ] **Step 4: Re-render header on stage change**
@@ -1187,12 +1269,13 @@ If you create a new CSS file, import it in `client/index.html`:
 In main.js, inside `DOMContentLoaded`, add:
 
 ```js
-  bus.on(EVENTS.STAGE_CHANGED, () => renderHeader());
+bus.on(EVENTS.STAGE_CHANGED, () => renderHeader());
 ```
 
 - [ ] **Step 5: Manual verify**
 
 Load folders of different stages and verify:
+
 - Stage pill shows CULL (blue) in unsorted folders
 - Stage pill shows HEROES (gold) in `Keeps - MM-YYYY - Name` folders
 - Stage pill shows FINAL (green) in `Favorites/` subfolders
@@ -1211,6 +1294,7 @@ git commit -m "feat: stage pill in header, remove duplicate action buttons"
 ## Task 9: Client — Drag-Drop Folder Ingest
 
 **Files:**
+
 - Create: `client/src/ingest.js`
 - Modify: `client/src/main.js` (init ingest)
 - Modify: `client/src/grid.js` (or app root element) for drop target
@@ -1303,15 +1387,15 @@ import { initIngest, pushRecentShoot, getRecentShoots } from './ingest.js';
 Inside `DOMContentLoaded`, add:
 
 ```js
-  initIngest((folderPath) => {
-    loadSource(folderPath);
-  });
+initIngest((folderPath) => {
+  loadSource(folderPath);
+});
 ```
 
 In `loadSource`, after the successful load (after `setGridData(...)`), add:
 
 ```js
-    pushRecentShoot(source).catch(() => {});
+pushRecentShoot(source).catch(() => {});
 ```
 
 - [ ] **Step 3: Add drag-over visual style**
@@ -1358,6 +1442,7 @@ git commit -m "feat: drag-drop folder ingest + recent shoots persistence"
 ## Task 10: Client — Recent Shoots Menu + Smart Folder Detection
 
 **Files:**
+
 - Modify: `client/src/main.js` (add Recent dropdown in header, smart auto-load)
 
 - [ ] **Step 1: Add Recent button to welcome screen**
@@ -1365,7 +1450,7 @@ git commit -m "feat: drag-drop folder ingest + recent shoots persistence"
 In `client/src/main.js`, update `showEmptyState` to add a recent-shoots section. Replace the `empty.innerHTML` assignment:
 
 ```js
-  empty.innerHTML = `
+empty.innerHTML = `
     <div id="empty-elf"></div>
     <h2>Welcome to Shelf</h2>
     <p>Scan a camera card, pick a folder, or drop one in.</p>
@@ -1380,21 +1465,25 @@ In `client/src/main.js`, update `showEmptyState` to add a recent-shoots section.
 After the createElf call, render recent shoots:
 
 ```js
-  getRecentShoots().then(list => {
-    const el = document.getElementById('recent-shoots');
-    if (!el || list.length === 0) return;
-    el.innerHTML = `
+getRecentShoots().then((list) => {
+  const el = document.getElementById('recent-shoots');
+  if (!el || list.length === 0) return;
+  el.innerHTML = `
       <h3 style="margin-top:32px;color:var(--tan);font-size:14px">Recent shoots</h3>
-      ${list.map(p => `
+      ${list
+        .map(
+          (p) => `
         <button class="folder-btn recent-btn" data-path="${p}" style="max-width:600px;margin:4px auto;display:block;text-align:left">
           ${p.split('/').slice(-2).join('/')}
         </button>
-      `).join('')}
+      `,
+        )
+        .join('')}
     `;
-    el.querySelectorAll('.recent-btn').forEach(btn => {
-      btn.addEventListener('click', () => loadSource(btn.dataset.path));
-    });
+  el.querySelectorAll('.recent-btn').forEach((btn) => {
+    btn.addEventListener('click', () => loadSource(btn.dataset.path));
   });
+});
 ```
 
 - [ ] **Step 2: Smart folder auto-load**
@@ -1404,32 +1493,31 @@ Update the `selectDirectory` function in main.js. Current logic only auto-loads 
 Replace the auto-load block (around lines 193-196):
 
 ```js
-    // Smart auto-load: if only one obvious destination, skip the picker
-    const shoots = listing.shoots || [];
-    const other = listing.otherFolders || [];
+// Smart auto-load: if only one obvious destination, skip the picker
+const shoots = listing.shoots || [];
+const other = listing.otherFolders || [];
 
-    // Case 1: just loose images at root
-    if (shoots.length === 0 && other.length === 0 && listing.rootImageCount > 0) {
-      await loadSource(listing.path);
-      return;
-    }
+// Case 1: just loose images at root
+if (shoots.length === 0 && other.length === 0 && listing.rootImageCount > 0) {
+  await loadSource(listing.path);
+  return;
+}
 
-    // Case 2: single shoot with a single non-empty subfolder
-    if (shoots.length === 1 && other.length === 0 && listing.rootImageCount === 0) {
-      const shoot = shoots[0];
-      const nonEmptyFolders = Object.entries(shoot.folders || {})
-        .filter(([, f]) => f.count > 0);
-      if (nonEmptyFolders.length === 1) {
-        await loadSource(nonEmptyFolders[0][1].path);
-        return;
-      }
-    }
+// Case 2: single shoot with a single non-empty subfolder
+if (shoots.length === 1 && other.length === 0 && listing.rootImageCount === 0) {
+  const shoot = shoots[0];
+  const nonEmptyFolders = Object.entries(shoot.folders || {}).filter(([, f]) => f.count > 0);
+  if (nonEmptyFolders.length === 1) {
+    await loadSource(nonEmptyFolders[0][1].path);
+    return;
+  }
+}
 
-    // Case 3: single plain folder with images
-    if (shoots.length === 0 && other.length === 1) {
-      await loadSource(other[0].path);
-      return;
-    }
+// Case 3: single plain folder with images
+if (shoots.length === 0 && other.length === 1) {
+  await loadSource(other[0].path);
+  return;
+}
 ```
 
 - [ ] **Step 3: Manual verify**
@@ -1452,6 +1540,7 @@ git commit -m "feat: recent shoots menu + smarter auto-load (skip modal when obv
 ## Task 11: Client — Persistent `?` Button + First-Run Coach Marks
 
 **Files:**
+
 - Create: `client/src/hints.js`
 - Modify: `client/src/main.js` (init hints)
 
@@ -1554,14 +1643,19 @@ Add to the stage.css (or styles file):
   padding: 12px 24px;
   border-radius: 24px;
   font-size: 13px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
   z-index: 1000;
   opacity: 1;
   transition: opacity 0.5s;
   pointer-events: none;
 }
-.coach-marks.fade-out { opacity: 0; }
-.coach-marks strong { color: #f9e2af; margin: 0 2px; }
+.coach-marks.fade-out {
+  opacity: 0;
+}
+.coach-marks strong {
+  color: #f9e2af;
+  margin: 0 2px;
+}
 ```
 
 - [ ] **Step 3: Init in main.js**
@@ -1575,7 +1669,7 @@ import { initHints } from './hints.js';
 Call inside `DOMContentLoaded`:
 
 ```js
-  initHints();
+initHints();
 ```
 
 - [ ] **Step 4: Manual verify**

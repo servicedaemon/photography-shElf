@@ -9,8 +9,8 @@ test('Edit in Lightroom button triggers open-in-lightroom API', async () => {
   const button = window.locator('#action-open-editor');
   await expect(button).toBeVisible({ timeout: 5000 });
 
-  const requestPromise = window.waitForRequest(req =>
-    req.url().includes('/api/open-in-lightroom') && req.method() === 'POST'
+  const requestPromise = window.waitForRequest(
+    (req) => req.url().includes('/api/open-in-lightroom') && req.method() === 'POST',
   );
 
   await button.click();

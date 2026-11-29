@@ -14,14 +14,14 @@
 
 ## File Structure
 
-| File | Action | Responsibility |
-|------|--------|---------------|
+| File                       | Action | Responsibility                                                                                         |
+| -------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
 | `server/routes/convert.js` | Create | `POST /api/convert` endpoint — validates input, checks for dnglab, runs conversions, handles originals |
-| `server/lib/platform.js` | Modify | Add `openFolderInLightroom(folderPath)` function |
-| `server/index.js` | Modify | Import and mount `convertRoutes` |
-| `client/src/actions.js` | Modify | Add "Convert to DNG" button, visibility logic for both buttons |
-| `client/src/main.js` | Modify | Add `handleConvert()` flow with modal, rewire `handleOpenEditor()` to open Favorites in Lightroom |
-| `client/src/events.js` | Modify | Add `CONVERT_START` and `CONVERT_COMPLETE` events |
+| `server/lib/platform.js`   | Modify | Add `openFolderInLightroom(folderPath)` function                                                       |
+| `server/index.js`          | Modify | Import and mount `convertRoutes`                                                                       |
+| `client/src/actions.js`    | Modify | Add "Convert to DNG" button, visibility logic for both buttons                                         |
+| `client/src/main.js`       | Modify | Add `handleConvert()` flow with modal, rewire `handleOpenEditor()` to open Favorites in Lightroom      |
+| `client/src/events.js`     | Modify | Add `CONVERT_START` and `CONVERT_COMPLETE` events                                                      |
 
 ---
 
@@ -60,6 +60,7 @@ rm -rf /tmp/test-convert
 ### Task 2: Server — Conversion Route
 
 **Files:**
+
 - Create: `server/routes/convert.js`
 - Modify: `server/index.js` (lines 6, 47 — add import and mount)
 
@@ -114,8 +115,9 @@ convertRoutes.post('/convert', async (req, res) => {
   // Find convertible raw files
   let rawFiles;
   try {
-    rawFiles = fs.readdirSync(sourcePath)
-      .filter(f => RAW_EXTENSIONS.test(f) && !f.includes('..'))
+    rawFiles = fs
+      .readdirSync(sourcePath)
+      .filter((f) => RAW_EXTENSIONS.test(f) && !f.includes('..'))
       .sort();
   } catch {
     return res.status(400).json({ error: 'Cannot read source directory' });
@@ -185,9 +187,7 @@ convertRoutes.get('/has-convertible', (req, res) => {
   }
 
   try {
-    const count = fs.readdirSync(sourcePath)
-      .filter(f => RAW_EXTENSIONS.test(f))
-      .length;
+    const count = fs.readdirSync(sourcePath).filter((f) => RAW_EXTENSIONS.test(f)).length;
     res.json({ hasConvertible: count > 0, count });
   } catch {
     res.json({ hasConvertible: false, count: 0 });
@@ -237,6 +237,7 @@ git commit -m "feat: add DNG conversion server endpoint via dnglab"
 ### Task 3: Server — Open Favorites in Lightroom
 
 **Files:**
+
 - Modify: `server/lib/platform.js` (add new function after `openInEditor`)
 - Modify: `server/routes/config.js` (add new endpoint)
 
@@ -250,10 +251,8 @@ export async function openFolderInLightroom(folderPath) {
 
   if (process.platform === 'darwin') {
     await new Promise((resolve, reject) => {
-      execFile(
-        'open',
-        ['-a', 'Adobe Lightroom CC', resolved],
-        (err) => (err ? reject(err) : resolve()),
+      execFile('open', ['-a', 'Adobe Lightroom CC', resolved], (err) =>
+        err ? reject(err) : resolve(),
       );
     });
   } else {
@@ -308,6 +307,7 @@ git commit -m "feat: add open-in-lightroom server endpoint"
 ### Task 4: Client — Add Events
 
 **Files:**
+
 - Modify: `client/src/events.js` (lines 39-43 — add new events to EVENTS object)
 
 - [ ] **Step 1: Add convert events to `client/src/events.js`**
@@ -332,6 +332,7 @@ git commit -m "feat: add convert events to event bus"
 ### Task 5: Client — Convert to DNG Flow
 
 **Files:**
+
 - Modify: `client/src/main.js` (add `handleConvert` function, wire up bus event)
 
 - [ ] **Step 1: Add the `handleConvert` function to `client/src/main.js`**
@@ -339,7 +340,7 @@ git commit -m "feat: add convert events to event bus"
 Add the bus listener in the `DOMContentLoaded` handler, after line 35 (`bus.on('action:open-editor', handleOpenEditor);`):
 
 ```js
-  bus.on('action:convert', handleConvert);
+bus.on('action:convert', handleConvert);
 ```
 
 Add the `handleConvert` function after the `handleSort` function (after line 393):
@@ -434,7 +435,10 @@ function showChoiceModal(title, message, optionA, optionB) {
     });
 
     document.addEventListener('keydown', function handler(e) {
-      if (e.key === 'Escape') { close(null); document.removeEventListener('keydown', handler); }
+      if (e.key === 'Escape') {
+        close(null);
+        document.removeEventListener('keydown', handler);
+      }
     });
   });
 }
@@ -453,6 +457,7 @@ git commit -m "feat: add convert-to-DNG flow with choice modal"
 ### Task 6: Client — Rewire Open Editor to Open Favorites in Lightroom
 
 **Files:**
+
 - Modify: `client/src/main.js` (replace `handleOpenEditor` function, lines 396-425)
 
 - [ ] **Step 1: Replace the `handleOpenEditor` function in `client/src/main.js`**
@@ -462,9 +467,7 @@ Replace the existing `handleOpenEditor` function (lines 396-425) with:
 ```js
 async function handleOpenEditor() {
   // Determine the Favorites folder path
-  const favoritesPath = source.endsWith('/Favorites')
-    ? source
-    : source + '/Favorites';
+  const favoritesPath = source.endsWith('/Favorites') ? source : source + '/Favorites';
 
   try {
     const res = await fetch('/api/open-in-lightroom', {
@@ -499,6 +502,7 @@ git commit -m "feat: rewire open-editor to open Favorites in Lightroom CC"
 ### Task 7: Client — Action Bar Buttons and Visibility
 
 **Files:**
+
 - Modify: `client/src/actions.js` (full rewrite of `updateActions`)
 - Modify: `client/src/main.js` (update header button text, lines 78-79)
 
@@ -630,13 +634,17 @@ function updateActions() {
 In the `renderHeader` function, find line 78:
 
 ```js
-      <button class="btn btn-muted" id="btn-open-editor">Open in Editor</button>
+<button class="btn btn-muted" id="btn-open-editor">
+  Open in Editor
+</button>
 ```
 
 Replace with:
 
 ```js
-      <button class="btn btn-muted" id="btn-open-editor">Edit Favorites in Lightroom</button>
+<button class="btn btn-muted" id="btn-open-editor">
+  Edit Favorites in Lightroom
+</button>
 ```
 
 - [ ] **Step 3: Commit**
@@ -652,6 +660,7 @@ git commit -m "feat: action bar with Convert to DNG and Edit Favorites in Lightr
 ### Task 8: Emit CONVERT_COMPLETE After Conversion
 
 **Files:**
+
 - Modify: `client/src/main.js` (inside `handleConvert`, after the REFRESH emit)
 
 - [ ] **Step 1: Add CONVERT_COMPLETE emit in `handleConvert`**
@@ -659,7 +668,7 @@ git commit -m "feat: action bar with Convert to DNG and Edit Favorites in Lightr
 In the `handleConvert` function, after `bus.emit(EVENTS.REFRESH);`, add:
 
 ```js
-    bus.emit(EVENTS.CONVERT_COMPLETE);
+bus.emit(EVENTS.CONVERT_COMPLETE);
 ```
 
 - [ ] **Step 2: Commit**
@@ -675,6 +684,7 @@ git commit -m "feat: emit CONVERT_COMPLETE after DNG conversion"
 ### Task 9: Invalidate Thumbnail Cache After Conversion
 
 **Files:**
+
 - Modify: `server/routes/convert.js` (add cache cleanup after conversion loop)
 
 - [ ] **Step 1: Read the thumbnail cache directory from `server/lib/thumbnails.js`**
@@ -692,19 +702,25 @@ import os from 'os';
 After the conversion loop completes (before `res.json(...)`), add:
 
 ```js
-  // Invalidate thumbnail cache for converted files
-  const thumbDir = path.join(os.tmpdir(), 'shelf-thumbs');
-  if (converted > 0 && fs.existsSync(thumbDir)) {
-    try {
-      const thumbFiles = fs.readdirSync(thumbDir);
-      for (const tf of thumbFiles) {
-        // Remove any cached thumbnails for this source directory
-        // Thumbnails are regenerated on next request
-        const tfPath = path.join(thumbDir, tf);
-        try { fs.unlinkSync(tfPath); } catch { /* ignore */ }
+// Invalidate thumbnail cache for converted files
+const thumbDir = path.join(os.tmpdir(), 'shelf-thumbs');
+if (converted > 0 && fs.existsSync(thumbDir)) {
+  try {
+    const thumbFiles = fs.readdirSync(thumbDir);
+    for (const tf of thumbFiles) {
+      // Remove any cached thumbnails for this source directory
+      // Thumbnails are regenerated on next request
+      const tfPath = path.join(thumbDir, tf);
+      try {
+        fs.unlinkSync(tfPath);
+      } catch {
+        /* ignore */
       }
-    } catch { /* ignore */ }
+    }
+  } catch {
+    /* ignore */
   }
+}
 ```
 
 - [ ] **Step 3: Commit**

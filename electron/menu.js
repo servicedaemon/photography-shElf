@@ -21,7 +21,8 @@ async function setLibraryRoot(mainWindow, serverPort) {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory', 'createDirectory'],
     title: 'Choose where Shelf saves new shoots',
-    message: 'Each new shoot becomes a folder under this root with unsorted/keeps/favorites/rejects subfolders.',
+    message:
+      'Each new shoot becomes a folder under this root with unsorted/keeps/favorites/rejects subfolders.',
   });
   if (result.canceled || result.filePaths.length === 0) return;
 
