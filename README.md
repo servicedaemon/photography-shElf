@@ -25,6 +25,11 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e0a82e?style=flat-square"></a>
 </p>
 
+<p align="center">
+  <b><a href="https://github.com/servicedaemon/photography-shElf/releases/latest">Download Shelf</a></b> for Apple Silicon Macs (macOS 13+), Windows and Linux<br/>
+  <sub>It isn't signed yet, so the first launch needs <a href="#installation">one extra approval</a>.</sub>
+</p>
+
 After a shoot you have hundreds of raw files and want maybe twenty of them. Lightroom wants everything imported into its catalog, with previews built, before you can make the first decision, and then your decisions live inside that catalog. Shelf opens the card straight away and lets you go through it with one key per photo: keep, favorite, reject. When you sort, it moves the files into plain folders on disk (`KEEPS`, `FAVORITES`, `REJECTS`, `UNSORTED`), so the cull is something you can see in Finder or Explorer and still make sense of in five years without Shelf. Pick your best from the keeps, convert them to DNG if your editor needs it, and open them in Lightroom with one click.
 
 <p align="center">
