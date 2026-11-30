@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'fs';
 import { uniqueDest } from './unique-dest.js';
 import { VALID_FILENAME } from './validate.js';
+import { DELIVERY_RE } from './formats.js';
 
 // Sidecar naming conventions seen in the wild:
 //   DSC_1044.xmp / DSC_1044.XMP   (Adobe)
@@ -21,12 +22,18 @@ export function sidecarsFor(dir, filename) {
   } catch {
     return out;
   }
-  // A RAW+JPG pair shares DSC_1044.xmp; it belongs to whichever file is
-  // left behind, so only take the stem-form sidecar if this photo is the
-  // last one with that stem. (darktable's DSC_1044.NEF.xmp is unambiguous.)
-  const stemShared = entries.some(
+  // A RAW+JPG pair shares DSC_1044.xmp, and it holds the raw's edits
+  // (editors write a JPEG's edits into the JPEG itself). So the raw takes it
+  // wherever the JPEG goes, and a JPEG or TIFF only takes it when no other
+  // photo with that stem is left. Two raws with one stem (a NEF and its DNG)
+  // leave it to whichever moves last. darktable's DSC_1044.NEF.xmp is never
+  // ambiguous.
+  const sameStem = entries.filter(
     (e) => e !== filename && VALID_FILENAME.test(e) && path.basename(e, path.extname(e)) === stem,
   );
+  const stemShared = DELIVERY_RE.test(filename)
+    ? sameStem.length > 0
+    : sameStem.some((e) => !DELIVERY_RE.test(e));
   for (const e of entries) {
     const lower = e.toLowerCase();
     if (lower === `${filename}.xmp`.toLowerCase()) out.push(e);
@@ -47,25 +54,20 @@ function relocate(src, dest) {
   }
 }
 
-// Move `filename` (and its sidecars) from `fromDir` into `toDir`. Never
-// overwrites: a name collision gets the same -2/-3 suffix sort uses.
-// Returns { from, to } absolute paths for the image, plus moved sidecars,
-// so the caller can record an undo entry.
-export function movePhoto(fromDir, filename, toDir) {
-  const src = path.join(fromDir, filename);
-  if (!fs.existsSync(src)) throw new Error('source file missing');
-  const dest = uniqueDest(toDir, filename);
-  const sidecars = sidecarsFor(fromDir, filename);
-  relocate(src, dest);
-
-  const moves = [{ from: src, to: dest, photo: true }];
+// Move the XMP sidecars of `filename` from `fromDir` into `toDir`, once
+// the photo itself has landed there as `finalName`. Used by drag moves and
+// by every Sort path, so sidecars follow their photo however it moves.
+// Best-effort: a sidecar that fails to move stays put, and one whose target
+// name is taken is left alone so nobody's edits get overwritten.
+// Returns the { from, to } moves it made, for undo.
+export function moveSidecars(fromDir, filename, toDir, finalName = filename) {
+  const moves = [];
   const oldStem = path.basename(filename, path.extname(filename));
-  const newName = path.basename(dest);
-  const newStem = path.basename(newName, path.extname(newName));
-  for (const sc of sidecars) {
+  const newStem = path.basename(finalName, path.extname(finalName));
+  for (const sc of sidecarsFor(fromDir, filename)) {
     // Keep the sidecar paired if the image picked up a -2 suffix.
     const renamed = sc.startsWith(filename)
-      ? newName + sc.slice(filename.length)
+      ? finalName + sc.slice(filename.length)
       : newStem + sc.slice(oldStem.length);
     const scDest = path.join(toDir, renamed);
     if (fs.existsSync(scDest)) continue; // never clobber someone's edits
@@ -76,7 +78,21 @@ export function movePhoto(fromDir, filename, toDir) {
       /* sidecar is best-effort; the photo itself already moved */
     }
   }
-  return { finalName: newName, moves };
+  return moves;
+}
+
+// Move `filename` (and its sidecars) from `fromDir` into `toDir`. Never
+// overwrites: a name collision gets the same -2/-3 suffix sort uses.
+// Returns { from, to } absolute paths for the image, plus moved sidecars,
+// so the caller can record an undo entry.
+export function movePhoto(fromDir, filename, toDir) {
+  const src = path.join(fromDir, filename);
+  if (!fs.existsSync(src)) throw new Error('source file missing');
+  const dest = uniqueDest(toDir, filename);
+  relocate(src, dest);
+  const finalName = path.basename(dest);
+  const sidecarMoves = moveSidecars(fromDir, filename, toDir, finalName);
+  return { finalName, moves: [{ from: src, to: dest, photo: true }, ...sidecarMoves] };
 }
 
 // Reverse a recorded move list (undo). Skips anything that's been moved

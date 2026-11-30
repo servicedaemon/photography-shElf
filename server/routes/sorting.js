@@ -6,7 +6,7 @@ import { getState, setState, pushUndo, popUndo, getConfig } from '../lib/state.j
 import { validateFilename, VALID_FILENAME } from '../lib/validate.js';
 import { normalizeSubfolderRole } from '../lib/stages.js';
 import { getOrder, setOrder } from '../lib/order.js';
-import { movePhoto, revertMoves } from '../lib/move.js';
+import { movePhoto, moveSidecars, revertMoves } from '../lib/move.js';
 import { uniqueDest } from '../lib/unique-dest.js';
 
 export const sortingRoutes = Router();
@@ -172,6 +172,7 @@ sortingRoutes.post('/sort', async (req, res) => {
       // Copy-then-delete for cross-volume safety
       fs.copyFileSync(src, dest);
       fs.unlinkSync(src);
+      moveSidecars(sourcePath, filename, destDir, finalName);
       moved[status === 'unmarked' ? 'unsorted' : status]++;
       if (finalName !== filename) renamed.push(filename);
     } catch (e) {
@@ -496,6 +497,7 @@ sortingRoutes.post('/move-to-shoot', async (req, res) => {
       }
       fs.copyFileSync(src, tgt);
       fs.unlinkSync(src);
+      moveSidecars(sourcePath, filename, unsortedDir);
       // Clear any marking state for this file in the source
       if (state[filename] !== undefined) {
         delete state[filename];
@@ -827,6 +829,7 @@ sortingRoutes.post('/sort-in-place', (req, res) => {
       }
       fs.copyFileSync(src, dest);
       fs.unlinkSync(src);
+      moveSidecars(sourcePath, filename, targetDir, path.basename(dest));
       delete state[filename];
       moved[targetKey]++;
     } catch (e) {

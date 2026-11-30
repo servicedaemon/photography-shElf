@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { movePhoto, revertMoves, sidecarsFor } from '../lib/move.js';
+import { movePhoto, moveSidecars, revertMoves, sidecarsFor } from '../lib/move.js';
 
 function shoot() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'shelf-move-'));
@@ -86,4 +86,76 @@ test('revertMoves: counts photos only, and only those that went back', () => {
   ];
   fs.writeFileSync(path.join(favs, 'B.NEF'), 'new arrival');
   assert.equal(revertMoves(moves), 1);
+});
+
+// ─── moveSidecars (Sort paths) ──────────────────────────────────────────
+// Sort copies each photo and deletes the original itself, then calls
+// moveSidecars. Before 1.6.1 Sort left every sidecar behind.
+
+function sortStyleMove(fromDir, filename, toDir, finalName = filename) {
+  fs.copyFileSync(path.join(fromDir, filename), path.join(toDir, finalName));
+  fs.unlinkSync(path.join(fromDir, filename));
+  return moveSidecars(fromDir, filename, toDir, finalName);
+}
+
+test('moveSidecars: a sorted raw takes its Adobe and darktable sidecars', () => {
+  const { keeps, favs } = shoot();
+  for (const f of ['P1.ORF', 'P1.xmp', 'P1.ORF.xmp']) fs.writeFileSync(path.join(favs, f), f);
+  const moves = sortStyleMove(favs, 'P1.ORF', keeps);
+  assert.equal(moves.length, 2);
+  assert.deepEqual(fs.readdirSync(keeps).sort(), ['P1.ORF', 'P1.ORF.xmp', 'P1.xmp']);
+  assert.deepEqual(fs.readdirSync(favs), []);
+});
+
+test('moveSidecars: RAW+JPG sorted in name order, the shared sidecar follows the raw', () => {
+  const { keeps, favs } = shoot();
+  for (const f of ['DSC_1.JPG', 'DSC_1.NEF', 'DSC_1.xmp']) fs.writeFileSync(path.join(favs, f), f);
+  sortStyleMove(favs, 'DSC_1.JPG', keeps); // the NEF is still there: sidecar stays
+  assert.ok(fs.existsSync(path.join(favs, 'DSC_1.xmp')));
+  sortStyleMove(favs, 'DSC_1.NEF', keeps); // last of the pair: sidecar goes along
+  assert.deepEqual(fs.readdirSync(keeps).sort(), ['DSC_1.JPG', 'DSC_1.NEF', 'DSC_1.xmp']);
+});
+
+test('moveSidecars: Canon and Sony pairs, where the raw sorts first, still give the sidecar to the raw', () => {
+  for (const raw of ['IMG_1.CR3', 'DSC_1.ARW']) {
+    const { root, keeps } = shoot();
+    const rejects = path.join(root, 'REJECTS');
+    const card = path.join(root, 'card');
+    fs.mkdirSync(rejects);
+    fs.mkdirSync(card);
+    const stem = raw.split('.')[0];
+    const jpg = `${stem}.JPG`;
+    for (const f of [raw, jpg, `${stem}.xmp`]) fs.writeFileSync(path.join(card, f), f);
+    // Name order, as Sort walks it: the raw (kept) before the JPEG (rejected).
+    sortStyleMove(card, raw, keeps);
+    sortStyleMove(card, jpg, rejects);
+    assert.deepEqual(fs.readdirSync(keeps).sort(), [raw, `${stem}.xmp`].sort(), raw);
+    assert.deepEqual(fs.readdirSync(rejects), [jpg], raw);
+  }
+});
+
+test('movePhoto: dragging the raw alone takes the shared sidecar from its JPEG', () => {
+  const { keeps, favs } = shoot();
+  for (const f of ['DSC_1.NEF', 'DSC_1.JPG', 'DSC_1.xmp']) fs.writeFileSync(path.join(favs, f), f);
+  movePhoto(favs, 'DSC_1.NEF', keeps);
+  assert.deepEqual(fs.readdirSync(keeps).sort(), ['DSC_1.NEF', 'DSC_1.xmp']);
+  assert.deepEqual(fs.readdirSync(favs), ['DSC_1.JPG']);
+});
+
+test('sidecarsFor: two raws with one stem leave the shared sidecar to the last one', () => {
+  const { favs } = shoot();
+  for (const f of ['DSC_1.NEF', 'DSC_1.DNG', 'DSC_1.xmp']) fs.writeFileSync(path.join(favs, f), '');
+  assert.deepEqual(sidecarsFor(favs, 'DSC_1.NEF'), []);
+  fs.unlinkSync(path.join(favs, 'DSC_1.DNG'));
+  assert.deepEqual(sidecarsFor(favs, 'DSC_1.NEF'), ['DSC_1.xmp']);
+});
+
+test('moveSidecars: follows a -2 rename and never overwrites existing edits', () => {
+  const { keeps, favs } = shoot();
+  fs.writeFileSync(path.join(keeps, 'IMG_1.CR3.xmp'), 'their edits');
+  fs.writeFileSync(path.join(favs, 'IMG_1.CR3'), 'mine');
+  fs.writeFileSync(path.join(favs, 'IMG_1.CR3.xmp'), 'my edits');
+  sortStyleMove(favs, 'IMG_1.CR3', keeps, 'IMG_1-2.CR3');
+  assert.equal(fs.readFileSync(path.join(keeps, 'IMG_1-2.CR3.xmp'), 'utf8'), 'my edits');
+  assert.equal(fs.readFileSync(path.join(keeps, 'IMG_1.CR3.xmp'), 'utf8'), 'their edits');
 });
