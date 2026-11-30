@@ -3,6 +3,26 @@
 All notable changes to Shelf will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.1] — unreleased
+
+Fixes found while preparing Shelf's first public posts.
+
+### Fixed
+
+- **Marks made in quick succession are no longer lost.** Rapid K/F/X presses reach the server as several requests within milliseconds, and each one read the marks file before the previous write had landed, so a middle mark could vanish even though the grid showed it. Sort then sent that photo to `UNSORTED`. Marks are now kept in memory and written to disk behind them.
+- **Sort takes XMP sidecars along.** Sort, sorting into an existing shoot and Move to Shoot now move Adobe (`DSC_1.xmp`) and darktable (`DSC_1.NEF.xmp`) sidecars with their photos, as dragging onto a folder chip already did. The `DSC_1.xmp` a RAW+JPG pair shares now always goes with the raw, since it holds the raw's edits; dragging used to leave it with whichever file stayed behind, and the first version of this fix gave it to the file sorted last, which for Canon and Sony is the JPEG. An existing sidecar at the destination is never overwritten.
+- **Scan for Camera finds cards on Fedora, Arch and openSUSE**, which mount them under `/run/media/<user>`.
+- **No more network requests on launch.** The interface fonts (Archivo Narrow, JetBrains Mono) are bundled with the app instead of loaded from Google Fonts, so the README's "no network requests" is now true and the app looks the same offline. Their licenses ship in `licenses/`.
+
+### Added
+
+- **Olympus/OM System (ORF), Panasonic (RW2) and Pentax (PEF) raws** are listed, culled, sorted and converted to DNG. Checked on samples from raw.pixls.us: an OM-5 Mark II, a Panasonic G9 and a Pentax K-3 Mark III.
+
+### Changed
+
+- Every list of supported file types now comes from one module (`server/lib/formats.js`), shared by the server and Electron's main process.
+- The README no longer says the Linux folder picker needs zenity; the desktop app uses Electron's own dialog.
+
 ## [1.6.0] — 2026-11-29
 
 Drag and drop, a real fix for Nikon High Efficiency NEFs, the painted elf, and a current Electron for the first public-facing release in months.

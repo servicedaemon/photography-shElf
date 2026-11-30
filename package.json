@@ -1,6 +1,6 @@
 {
   "name": "photography-shelf",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "A cozy photo darkroom for culling camera raws: mark with one key, sort into real folders, hand off to Lightroom.",
   "author": {

@@ -49,12 +49,12 @@ After a shoot you have hundreds of raw files and want maybe twenty of them. Ligh
 
 - **One key per decision.** `K` keep, `F` favorite, `X` reject, `U` unmark. Each one moves to the next photo, so a pass through a card is all keyboard.
 - **Opens the card directly.** Scan for Camera finds the card, or drop any folder on the window. No import step.
-- **Sort to Folders.** Your marks become real folders under your library root (`~/Pictures/Shelf/` unless you choose another with **File → Set Library Root…**). Unmarked photos go to `UNSORTED`, never into the trash.
+- **Sort to Folders.** Your marks become real folders under your library root (`~/Pictures/Shelf/` unless you choose another with **File → Set Library Root…**). Unmarked photos go to `UNSORTED`, never into the trash. XMP sidecars (Adobe `DSC_1.xmp` and darktable `DSC_1.NEF.xmp`) move with their photos.
 - **Bursts stay manageable.** Photos taken within 5 seconds of each other collapse into a stack. On a collapsed stack, `K`, `F`, `X` and `U` mark the whole burst with one key; `S` opens it up when you want to choose a frame.
 - **Folder chips.** A row of chips shows the shoot's Unsorted, Keeps, Favorites, Rejects and Edited folders with counts. Click to switch; drag photos onto a chip to move them, XMP sidecars included.
 - **Drag to reorder.** The order is saved per folder. Files are never renamed, so Lightroom and sidecars stay matched.
 - **Undo.** `⌘Z` undoes marks and drag moves, putting files back where they were.
-- **DNG conversion.** [dnglab](https://github.com/dnglab/dnglab) turns CR3, NEF, ARW and other raws into lossless DNG. With Adobe DNG Converter installed, Shelf uses it for the files dnglab can't read, such as Nikon High Efficiency NEFs.
+- **DNG conversion.** [dnglab](https://github.com/dnglab/dnglab) turns CR3, NEF, ARW, ORF, RW2, PEF and other raws into lossless DNG. With Adobe DNG Converter installed, Shelf uses it for the files dnglab can't read, such as Nikon High Efficiency NEFs.
 - **Edit in Lightroom.** Opens your Favorites in Lightroom on macOS. On Windows and Linux it opens the folder for you to drag into your editor.
 - **Move to Shoot.** Send a selection to another shoot. It lands in that shoot's `UNSORTED`.
 - **Empty Rejects.** Moves rejected photos to the system Trash, where you can still get them back.
@@ -104,7 +104,7 @@ or
 sudo dpkg -i shelf_<version>_amd64.deb
 ```
 
-then launch Shelf from your applications menu or run `photography-shelf`. For DNG conversion, install dnglab from [its releases](https://github.com/dnglab/dnglab/releases) or with `cargo install dnglab`. The folder picker needs `zenity`, which most GNOME desktops already have.
+then launch Shelf from your applications menu or run `photography-shelf`. For DNG conversion, install dnglab from [its releases](https://github.com/dnglab/dnglab/releases) or with `cargo install dnglab`. Scan for Camera looks in `/media/<you>`, `/run/media/<you>` and `/mnt`; for a card mounted anywhere else, drop its folder onto the window.
 
 ## FAQ
 
@@ -112,13 +112,13 @@ then launch Shelf from your applications menu or run `photography-shelf`. For DN
 It moves them between folders, and writes keyword tags and rotation into their metadata when you ask. It never re-encodes or edits pixels. DNG conversion makes new files and then asks what to do with the originals: **Keep Originals** moves them into an `originals` folder beside the DNGs, and **Remove After Converting** deletes them permanently. If you're not sure, keep them.
 
 **Which cameras and formats work?**
-CR3, CR2, ARW, NEF, RAF, DNG, JPEG and TIFF. Shelf shows the preview embedded in each raw, so it doesn't need to understand your camera's raw format to cull it. DNG conversion depends on dnglab (or Adobe DNG Converter) supporting the camera.
+CR3, CR2, ARW, NEF, RAF, ORF, RW2, PEF, DNG, JPEG and TIFF. HEIC and PNG aren't supported. Shelf shows the preview embedded in each raw, so it doesn't need to understand your camera's raw format to cull it. DNG conversion depends on dnglab (or Adobe DNG Converter) supporting the camera.
 
 **Where are my marks kept before I sort?**
 In a small file per folder under `~/.shelf/states/` (`%APPDATA%\shelf\states\` on Windows). Nothing is written next to your photos until you sort or move them.
 
 **Does Shelf upload anything?**
-No. It runs a small server on your own computer that only your own machine can reach, and it makes no network requests unless you click a link.
+No. It runs a small server on your own computer that only your own machine can reach, and it makes no network requests unless you click a link. Its fonts are bundled with the app, so it works the same offline.
 
 **Why does my Mac or PC warn me when I open it?**
 The builds aren't signed by Apple or Microsoft yet. Signing is planned; until then the steps above get you past the warning once per install.
@@ -190,6 +190,6 @@ Issues and pull requests are welcome. Especially useful: bug reports with your O
 - Engineering collaboration: Claude (Anthropic)
 - DNG conversion: [dnglab](https://github.com/dnglab/dnglab)
 - Raw metadata: [ExifTool](https://exiftool.org) by Phil Harvey
-- Fonts: [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow) by Omnibus-Type, [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains
+- Fonts: [Archivo Narrow](https://fonts.google.com/specimen/Archivo+Narrow) by Omnibus-Type, [JetBrains Mono](https://www.jetbrains.com/lp/mono/) by JetBrains, both under the SIL Open Font License and bundled through [Fontsource](https://fontsource.org)
 
 🍒 Made with cozy vibes.
