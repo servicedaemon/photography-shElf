@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { listDcimImageDirs } from '../lib/drives.js';
+import { listDcimImageDirs, linuxCardRoots } from '../lib/drives.js';
 
 function writeImages(dir, names) {
   fs.mkdirSync(dir, { recursive: true });
@@ -80,4 +80,16 @@ test('listDcimImageDirs: empty DCIM → empty array', () => {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// ─── linuxCardRoots ─────────────────────────────────────────────────────
+// Fedora, Arch and openSUSE (udisks2) mount cards under /run/media/<user>;
+// before 1.6.1 Shelf only looked in /media/<user> and /mnt there.
+
+test('linuxCardRoots: covers Debian/Ubuntu, udisks2 distros and manual mounts', () => {
+  assert.deepEqual(linuxCardRoots('ava'), ['/media/ava', '/run/media/ava', '/mnt']);
+});
+
+test('linuxCardRoots: without a user name, only /mnt', () => {
+  assert.deepEqual(linuxCardRoots(undefined), ['/mnt']);
 });

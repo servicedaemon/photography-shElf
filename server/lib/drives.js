@@ -14,6 +14,13 @@ function findImageDirs(rootPath, maxDepth) {
   return findImageFolders(rootPath, '', maxDepth).map((r) => r.path);
 }
 
+// Where Linux desktops mount cards: Debian and Ubuntu use /media/<user>,
+// while udisks2 on Fedora, Arch and openSUSE uses /run/media/<user>. /mnt
+// covers cards mounted by hand.
+export function linuxCardRoots(user) {
+  return user ? [`/media/${user}`, `/run/media/${user}`, '/mnt'] : ['/mnt'];
+}
+
 // Standard DCF camera layout: list the subdirs of DCIM that actually
 // contain images. Filtering by image count keeps stale empty folders
 // (e.g. 101EOS5D after a card reformat copied off and deleted contents)
@@ -105,10 +112,7 @@ export async function detectCameraDrives() {
       // PowerShell not available or failed
     }
   } else {
-    // Linux: scan /media/$USER/ and /mnt/
-    const user = process.env.USER || process.env.LOGNAME;
-    const searchDirs = ['/mnt'];
-    if (user) searchDirs.unshift(`/media/${user}`);
+    const searchDirs = linuxCardRoots(process.env.USER || process.env.LOGNAME);
 
     for (const searchDir of searchDirs) {
       if (!fs.existsSync(searchDir)) continue;
