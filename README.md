@@ -1,4 +1,4 @@
-# Shelf 🪞
+# Shelf
 
 <div align="center">
 <pre>
@@ -23,7 +23,6 @@
 <p align="center">
   <a href="https://github.com/servicedaemon/photography-shElf/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/servicedaemon/photography-shElf?style=flat-square&color=e0a82e&label=release"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-e0a82e?style=flat-square"></a>
-  <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-a8bccc?style=flat-square">
 </p>
 
 After a shoot you have hundreds of raw files and want maybe twenty of them. Lightroom wants everything imported into its catalog, with previews built, before you can make the first decision, and then your decisions live inside that catalog. Shelf opens the card straight away and lets you go through it with one key per photo: keep, favorite, reject. When you sort, it moves the files into plain folders on disk (`KEEPS`, `FAVORITES`, `REJECTS`, `UNSORTED`), so the cull is something you can see in Finder or Explorer and still make sense of in five years without Shelf. Pick your best from the keeps, convert them to DNG if your editor needs it, and open them in Lightroom with one click.
@@ -46,7 +45,7 @@ After a shoot you have hundreds of raw files and want maybe twenty of them. Ligh
 - **One key per decision.** `K` keep, `F` favorite, `X` reject, `U` unmark. Each one moves to the next photo, so a pass through a card is all keyboard.
 - **Opens the card directly.** Scan for Camera finds the card, or drop any folder on the window. No import step.
 - **Sort to Folders.** Your marks become real folders under your library root (`~/Pictures/Shelf/` unless you choose another with **File → Set Library Root…**). Unmarked photos go to `UNSORTED`, never into the trash.
-- **Bursts stay manageable.** Photos taken within 5 seconds of each other collapse into a stack. `Shift+K/F/X` marks the whole burst with one key; `S` opens it up when you want to choose a frame.
+- **Bursts stay manageable.** Photos taken within 5 seconds of each other collapse into a stack. On a collapsed stack, `K`, `F`, `X` and `U` mark the whole burst with one key; `S` opens it up when you want to choose a frame.
 - **Folder chips.** A row of chips shows the shoot's Unsorted, Keeps, Favorites, Rejects and Edited folders with counts. Click to switch; drag photos onto a chip to move them, XMP sidecars included.
 - **Drag to reorder.** The order is saved per folder. Files are never renamed, so Lightroom and sidecars stay matched.
 - **Undo.** `⌘Z` undoes marks and drag moves, putting files back where they were.
@@ -56,7 +55,7 @@ After a shoot you have hundreds of raw files and want maybe twenty of them. Ligh
 - **Empty Rejects.** Moves rejected photos to the system Trash, where you can still get them back.
 - **EXIF sidebar and tags.** Camera, lens and exposure for the current photo, plus keyword tags written to the file.
 - **Rotation** with `⌥←` and `⌥→`, written to the file's orientation tag without re-encoding.
-- **The elf.** The pixel elf in the corner sparkles on favorites and blinks after rejects. Her painted self greets you, keeps you company while things load, and cheers when a sort is done. 🌟
+- **The elf.** The pixel elf in the corner sparkles on favorites and blinks after rejects. Her painted self greets you, keeps you company while things load, and cheers when a sort is done.
 
 ## Installation
 
@@ -135,7 +134,7 @@ Shelf moves its window back onto a connected screen on the next launch. If it do
 Yes. The folders are ordinary folders, so point any editor at `FAVORITES`. Only the one-click handoff is Lightroom-specific, and only on macOS.
 
 **Is there an Intel Mac version?**
-Not as a download yet. You can [build from source](#build-from-source) on an Intel Mac.
+Not as a download yet. It should [build from source](#build-from-source) on an Intel Mac, though nobody has tried it yet; tell us if you do.
 
 **Is it free?**
 Yes, under the MIT license. Bug reports and pull requests are welcome.
@@ -144,23 +143,25 @@ Yes, under the MIT license. Bug reports and pull requests are welcome.
 
 Press `?` in the app for the full list.
 
-| Key             | Action                                        |
-| --------------- | --------------------------------------------- |
-| `K` `F` `X` `U` | Keep, favorite, reject, unmark                |
-| Shift+Click     | Select a range                                |
-| `⌘Z`            | Undo                                          |
-| `Space`         | Full-screen preview                           |
-| `⌥`+Click       | Peek while held                               |
-| `S` / `Shift+S` | Open or close one / all stacks                |
-| `P`             | Make the focused frame the cover of its stack |
-| `G` / `Shift+G` | Next / previous stack                         |
-| `⌥←` `⌥→`       | Rotate                                        |
-| `I`             | EXIF sidebar                                  |
-| `Esc`           | Close, or clear the selection                 |
+| Key                              | Action                                    |
+| -------------------------------- | ----------------------------------------- |
+| `K` `F` `X` `U`                  | Keep, favorite, reject, unmark, then next |
+| Click / Double-click / `⌘`+Click | Toggle keep / favorite / reject           |
+| Shift+Click                      | Select a range to mark or move together   |
+| `⌘Z`                             | Undo                                      |
+| `Space`                          | Full-screen preview                       |
+| `⌥`+Click                        | Peek while held                           |
+| `S` / `Shift+S`                  | Open or close one / all stacks            |
+| `Shift+K/F/X/U`                  | Mark a whole stack                        |
+| `P`                              | Make the focused frame the stack's cover  |
+| `G` / `Shift+G`                  | Next / previous stack                     |
+| `⌥←` `⌥→`                        | Rotate                                    |
+| `I`                              | EXIF sidebar                              |
+| `Esc`                            | Close, or clear the selection             |
 
 ## Build from source
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22 or newer (the release builds use 24).
 
 ```bash
 git clone https://github.com/servicedaemon/photography-shElf.git
