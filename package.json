@@ -4,7 +4,7 @@
   "private": true,
   "description": "A cozy photo darkroom for culling camera raws: mark with one key, sort into real folders, hand off to Lightroom.",
   "author": {
-    "name": "Ava Bellpepper",
+    "name": "HaecceitasElf",
     "url": "https://github.com/servicedaemon"
   },
   "license": "MIT",
@@ -65,7 +65,7 @@
   "build": {
     "appId": "com.elf.shelf",
     "productName": "Shelf",
-    "copyright": "Copyright © 2026 Ava Bellpepper",
+    "copyright": "Copyright © 2026 HaecceitasElf",
     "asar": true,
     "asarUnpack": [
       "node_modules/**/*",
@@ -108,7 +108,7 @@
     },
     "linux": {
       "category": "Graphics",
-      "maintainer": "Ava Bellpepper <ava@users.noreply.github.com>",
+      "maintainer": "HaecceitasElf <ava@users.noreply.github.com>",
       "target": [
         {
           "target": "AppImage",

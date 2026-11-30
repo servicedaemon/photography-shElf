@@ -186,7 +186,7 @@ Issues and pull requests are welcome. Especially useful: bug reports with your O
 
 [MIT](LICENSE). Use it however you like; keep the notice.
 
-- Design, icon, workflow and the elf: [Ava Bellpepper](https://github.com/servicedaemon)
+- Design, icon, workflow and the elf: [HaecceitasElf](https://github.com/servicedaemon)
 - Engineering collaboration: Claude (Anthropic)
 - DNG conversion: [dnglab](https://github.com/dnglab/dnglab)
 - Raw metadata: [ExifTool](https://exiftool.org) by Phil Harvey
