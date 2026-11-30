@@ -16,17 +16,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/welcome.png" alt="Shelf welcome screen with the pixel elf mascot and a list of recent shoots" width="760"/>
+  <img src="docs/images/screenshots/welcome.png" alt="Shelf welcome screen: the painted elf waving with a lantern, the cull, picks and final steps, and a list of recent shoots" width="760"/>
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/cull-grid.png"    alt="Grid of photos being culled, each card marked KEEP / REJECT / FAVORITE" width="380"/>
-  <img src="docs/images/screenshots/lightbox.png"     alt="Full-screen lightbox preview with a filmstrip of adjacent photos"        width="380"/>
+  <img src="docs/images/screenshots/cull-grid.png" alt="Grid of photos being culled, each card marked KEEP, FAVORITE or REJECT" width="380"/>
+  <img src="docs/images/screenshots/lightbox.png"  alt="Full-screen preview with a filmstrip of nearby photos" width="380"/>
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/shoot-picker.png" alt="Shoot picker modal showing shoots with keep/favorite/reject counts"      width="380"/>
-  <img src="docs/images/screenshots/favorites.png"    alt="Favorites folder with Convert to DNG and Edit in Lightroom buttons"     width="380"/>
+  <img src="docs/images/screenshots/favorites.png" alt="A shoot's Keeps folder with the folder chips and the Convert to DNG and Edit in Lightroom buttons" width="760"/>
 </p>
 
 <div align="center">
@@ -189,7 +188,7 @@ Press `?` in the app for the full list.
 
 ## A shoot, start to finish
 
-1. **Plug in the card** and click **Scan Card**, or drop the card's folder on the window.
+1. **Plug in the card** and click **Scan for Camera**, or drop the card's folder on the window.
 2. **Cull.** Go through with `K`, `F` and `X`.
 3. **Sort to Folders.** Name the shoot once. Your marks become `KEEPS`, `FAVORITES` and `REJECTS`, and anything unmarked goes to `UNSORTED`.
 4. **Pick.** Open `KEEPS` from the card that appears after sorting, press `F` on the best ones, and sort again to move them into `FAVORITES`.
