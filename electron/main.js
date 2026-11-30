@@ -21,8 +21,9 @@ let serverPort = null;
 // on the duplicate ipcMain.handle registration.
 async function startBackend() {
   if (isDev) {
-    // In dev, the existing npm run dev starts Express on env PORT (pm assigns 23714)
-    serverPort = parseInt(process.env.SHELF_SERVER_PORT || '23714');
+    // In dev, npm run electron:dev starts Express on env PORT (3457 unless set,
+    // matching server/index.js and vite.config.js).
+    serverPort = parseInt(process.env.SHELF_SERVER_PORT || process.env.PORT || '3457');
   } else {
     // In packaged mode, pick a free port and spawn the server.
     // The dist/ directory is asar-unpacked so Express's static middleware

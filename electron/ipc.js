@@ -1,9 +1,13 @@
 // IPC handlers wired from the preload bridge.
 
-import { ipcMain, dialog, Notification, shell } from 'electron';
+import { app, ipcMain, dialog, Notification, shell } from 'electron';
 import fs from 'fs';
 
 const IMAGE_EXT = /\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
+
+// Since Electron 43 the open dialog starts in Downloads unless told
+// otherwise, and the OS no longer remembers the last folder. Remember it here.
+let lastPickedDir = null;
 
 export function registerIpc(getMainWindow) {
   ipcMain.handle('shelf:pick-folder', async () => {
@@ -11,10 +15,12 @@ export function registerIpc(getMainWindow) {
     const result = await dialog.showOpenDialog(win, {
       properties: ['openDirectory'],
       title: 'Select a photo folder',
+      defaultPath: lastPickedDir ?? app.getPath('pictures'),
     });
     if (result.canceled || result.filePaths.length === 0) {
       return { path: null, cancelled: true };
     }
+    lastPickedDir = result.filePaths[0];
     return { path: result.filePaths[0] };
   });
 
@@ -23,7 +29,11 @@ export function registerIpc(getMainWindow) {
     // Only notify when the app is unfocused
     if (win && win.isFocused()) return { shown: false };
     if (Notification.isSupported()) {
-      new Notification({ title, body }).show();
+      // Since Electron 43, macOS notifications go through UNNotification,
+      // which refuses apps without a real signature; log it instead of failing silently.
+      const n = new Notification({ title, body });
+      n.on('failed', (_e, error) => console.warn('[notification] failed:', error));
+      n.show();
       return { shown: true };
     }
     return { shown: false };
