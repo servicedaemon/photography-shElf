@@ -62,13 +62,16 @@ export function startServer({ port, distPath }) {
       serverProcess = null;
     });
 
-    // Safety timeout
+    // The server prints its ready line within a second or two. A first launch
+    // can be slower (Gatekeeper scanning an unsigned app, exiftool unpacking),
+    // so allow 30s, then fail loudly: the old 5s timeout resolved anyway and
+    // left a blank window pointing at a server that wasn't there.
     setTimeout(() => {
       if (!resolved) {
         resolved = true;
-        resolve();
+        reject(new Error('the server did not report ready within 30 seconds'));
       }
-    }, 5000);
+    }, 30000);
   });
 }
 

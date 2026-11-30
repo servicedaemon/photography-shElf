@@ -11,6 +11,10 @@ Drag and drop, a real fix for Nikon High Efficiency NEFs, the painted elf, and a
 
 - **Dropping a folder on the window now works in the desktop app.** It read `File.path`, which Electron removed before Shelf's first build, so drops fell through to the browser-only message. The preload bridge now uses `webUtils.getPathForFile`.
 - **Closing the window and clicking the Dock icon no longer starts a second server.** The first one used to survive quitting. The server and IPC handlers now start once per launch, and a failed server start shows an error instead of leaving the app windowless.
+- **File menu items work after the window is closed on a Mac.** They used to hold the closed window and fail with "Object has been destroyed"; they now reopen the window and wait for the page to be ready.
+- **Only one Shelf runs at a time.** Launching it again focuses the open window instead of starting a second server on the same marks files.
+- **Startup failures are visible.** If the server doesn't report ready within 30 seconds, Shelf says so instead of showing a blank window, and quitting during startup no longer shows a false error.
+- The window only ever shows Shelf: links elsewhere open in your browser, and only web links.
 - **Electron 33 → 45** (electron-builder 25 → 26). Electron 33 no longer gets security fixes. **macOS 13 Ventura is now the minimum.** Folder pickers open in Pictures, then remember the last folder (newer Electron starts them in Downloads). The window background matches the app, so launch no longer flashes a lighter color.
 - **Release workflow** moved to current GitHub runners (`macos-14` was retired) and Node 24, and now attaches a `SHA256SUMS.txt` to each release.
 - **README** rewritten for 1.6.0: current install steps for macOS 15 and later (Privacy & Security → Open Anyway), the workflow as it is since 1.4.1, Linux settings path and command name, checksums.

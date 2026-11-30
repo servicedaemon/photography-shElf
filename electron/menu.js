@@ -1,24 +1,22 @@
 // Native menu with platform-specific branches.
 
 import { Menu, app, dialog } from 'electron';
+import { pickPhotoFolder } from './ipc.js';
 
 const isMac = process.platform === 'darwin';
 
-async function openFolder(mainWindow) {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ['openDirectory'],
-    title: 'Open Folder',
-  });
-  if (result.canceled || result.filePaths.length === 0) return;
-  mainWindow.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(result.filePaths[0])} } }))`,
+async function openFolder(getWindow, run) {
+  const picked = await pickPhotoFolder(await getWindow(), 'Open Folder');
+  if (!picked) return;
+  await run(
+    `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(picked)} } }))`,
   );
 }
 
 // Pick a new library root and persist it via /api/config. The renderer
 // gets a `shelf:library-root-changed` event so it can show a toast.
-async function setLibraryRoot(mainWindow, serverPort) {
-  const result = await dialog.showOpenDialog(mainWindow, {
+async function setLibraryRoot(getWindow, run, serverPort) {
+  const result = await dialog.showOpenDialog(await getWindow(), {
     properties: ['openDirectory', 'createDirectory'],
     title: 'Choose where Shelf saves new shoots',
     defaultPath: app.getPath('pictures'),
@@ -43,7 +41,7 @@ async function setLibraryRoot(mainWindow, serverPort) {
     return;
   }
 
-  mainWindow.webContents.executeJavaScript(
+  await run(
     `window.dispatchEvent(new CustomEvent('shelf:library-root-changed', { detail: { path: ${JSON.stringify(chosenPath)} } }))`,
   );
 }
@@ -58,22 +56,26 @@ async function fetchRecentShoots(serverPort) {
   }
 }
 
-function recentSubmenu(recent, mainWindow) {
+function recentSubmenu(recent, run) {
   if (recent.length === 0) {
     return [{ label: 'No Recent Shoots', enabled: false }];
   }
   return recent.map((p) => ({
     label: p.split(/[/\\]/).slice(-2).join('/'),
     click: () => {
-      mainWindow.webContents.executeJavaScript(
+      run(
         `window.dispatchEvent(new CustomEvent('shelf:load-folder', { detail: { path: ${JSON.stringify(p)} } }))`,
       );
     },
   }));
 }
 
-export async function buildMenu({ mainWindow, isDev, serverPort }) {
+// The menu outlives the window on macOS (the app stays open with no window),
+// so items resolve the window when clicked instead of capturing it here:
+// getWindow() reopens one if needed and waits for the page to load.
+export async function buildMenu({ getWindow, isDev, serverPort }) {
   const recent = await fetchRecentShoots(serverPort);
+  const run = async (js) => (await getWindow()).webContents.executeJavaScript(js);
 
   const template = [
     ...(isMac
@@ -100,13 +102,13 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
         {
           label: 'New Shoot',
           accelerator: isMac ? 'Cmd+O' : 'Ctrl+O',
-          click: () => openFolder(mainWindow),
+          click: () => openFolder(getWindow, run),
         },
-        { label: 'Open Recent', submenu: recentSubmenu(recent, mainWindow) },
+        { label: 'Open Recent', submenu: recentSubmenu(recent, run) },
         { type: 'separator' },
         {
           label: 'Set Library Root…',
-          click: () => setLibraryRoot(mainWindow, serverPort),
+          click: () => setLibraryRoot(getWindow, run, serverPort),
         },
         {
           label: 'Set Naming Scheme…',
@@ -114,9 +116,7 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
             // Renderer owns the modal — dispatch and let main.js show it.
             // The renderer reads + writes /api/config directly; no need for
             // an Electron-native dialog here.
-            mainWindow.webContents.executeJavaScript(
-              `window.dispatchEvent(new CustomEvent('shelf:open-naming-scheme'))`,
-            );
+            run(`window.dispatchEvent(new CustomEvent('shelf:open-naming-scheme'))`);
           },
         },
         { type: 'separator' },
@@ -130,7 +130,7 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
           label: 'Undo',
           accelerator: isMac ? 'Cmd+Z' : 'Ctrl+Z',
           click: () => {
-            mainWindow.webContents.executeJavaScript(
+            run(
               `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, ctrlKey: true, bubbles: true }))`,
             );
           },
@@ -167,7 +167,7 @@ export async function buildMenu({ mainWindow, isDev, serverPort }) {
           label: 'Keyboard Shortcuts',
           accelerator: 'Shift+/',
           click: () => {
-            mainWindow.webContents.executeJavaScript(
+            run(
               `document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }))`,
             );
           },

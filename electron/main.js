@@ -53,12 +53,24 @@ async function createWindow() {
 
   // In dev, load Vite's URL (5173). In packaged, load the server directly.
   const url = isDev ? 'http://localhost:5173' : `http://localhost:${serverPort}`;
-  mainWindow.loadURL(url);
+  mainWindow.loadURL(url).catch((err) => console.error('[window] load failed:', err.message));
 
-  // External links open in default browser
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+  // The window only ever shows Shelf. Links to anywhere else (window.open or
+  // a plain navigation) open in the default browser, and only http(s) ones:
+  // the preload bridge (trashFiles etc.) must never reach another page.
+  const appOrigin = new URL(url).origin;
+  const openOutside = (target) => {
+    if (/^https?:\/\//i.test(target)) shell.openExternal(target);
+  };
+  mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
+    openOutside(target);
     return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, target) => {
+    if (new URL(target).origin !== appOrigin) {
+      event.preventDefault();
+      openOutside(target);
+    }
   });
 
   // Save bounds on close
@@ -73,50 +85,96 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  await buildMenu({ mainWindow, isDev, serverPort });
+  await buildMenu({ getWindow, isDev, serverPort });
 }
 
 // One window at a time: 'activate' can fire while the first window is still
 // being created (createWindow awaits before the BrowserWindow exists).
 let windowPending = null;
 function ensureWindow() {
-  if (mainWindow) return Promise.resolve();
+  if (mainWindow || quitting) return Promise.resolve();
   windowPending ??= createWindow().finally(() => {
     windowPending = null;
   });
   return windowPending;
 }
 
-// If the server can't start, say so and quit instead of idling windowless.
-let backendFailed = false;
-const backendReady = app
-  .whenReady()
-  .then(startBackend)
-  .catch((err) => {
-    backendFailed = true;
-    dialog.showErrorBox(
-      'Shelf could not start',
-      `The photo server failed to start: ${err.message}`,
-    );
+// Menu items can fire with no window open (macOS keeps the app running after
+// the last window closes): reopen one and wait for the page before using it.
+async function getWindow() {
+  await ensureWindow();
+  if (!mainWindow) throw new Error('Shelf is quitting');
+  const contents = mainWindow.webContents;
+  if (contents.isLoading()) await new Promise((r) => contents.once('did-finish-load', r));
+  // The renderer attaches its menu-event listeners after an awaited fetch,
+  // so wait for its ready flag too (client/src/main.js sets it).
+  await contents.executeJavaScript(
+    `window.__shelfReady || new Promise((r) => { window.addEventListener('shelf:ready', () => r(true), { once: true }); setTimeout(() => r(false), 5000); })`,
+  );
+  return mainWindow;
+}
+
+function openWindow() {
+  return ensureWindow().catch((err) => {
+    if (quitting) return;
+    dialog.showErrorBox('Shelf could not open its window', err.message);
     app.quit();
   });
-backendReady.then(() => {
-  if (!backendFailed) ensureWindow();
+}
+
+// One Shelf at a time. A second launch (double-clicking again on Windows or
+// Linux, open -n on macOS) would start a second server writing the same
+// config and marks files; instead it hands over to the running one.
+const gotLock = app.requestSingleInstanceLock();
+let quitting = false;
+
+app.on('before-quit', () => {
+  quitting = true;
+  stopServer();
+});
+
+if (!gotLock) app.quit();
+
+// If the server can't start, say so and quit instead of idling windowless.
+// Quitting during startup also rejects here (the server is stopped before it
+// reports ready), which is not an error worth a dialog.
+const backendReady = gotLock
+  ? app
+      .whenReady()
+      .then(startBackend)
+      .then(
+        () => !quitting,
+        (err) => {
+          if (!quitting) {
+            dialog.showErrorBox(
+              'Shelf could not start',
+              `The photo server failed to start: ${err.message}`,
+            );
+          }
+          app.quit();
+          return false;
+        },
+      )
+  : Promise.resolve(false);
+
+backendReady.then((ok) => ok && openWindow());
+
+app.on('second-instance', () => {
+  backendReady.then(async (ok) => {
+    if (!ok || quitting) return;
+    await openWindow();
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    stopServer();
-    app.quit();
-  }
+  if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('activate', () => {
-  backendReady.then(() => {
-    if (!backendFailed && BrowserWindow.getAllWindows().length === 0) ensureWindow();
+  backendReady.then((ok) => {
+    if (ok && !quitting && BrowserWindow.getAllWindows().length === 0) openWindow();
   });
-});
-
-app.on('before-quit', () => {
-  stopServer();
 });
