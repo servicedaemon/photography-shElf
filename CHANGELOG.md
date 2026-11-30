@@ -3,7 +3,7 @@
 All notable changes to Shelf will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [1.6.0] — unreleased
+## [1.6.0] — 2026-11-29
 
 Drag and drop, a real fix for Nikon High Efficiency NEFs, the painted elf, and a current Electron for the first public-facing release in months.
 
