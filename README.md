@@ -1,11 +1,22 @@
 # Shelf 🪞
 
-<p align="center">
-  <img src="docs/images/icon.png" alt="Shelf icon: a pixel elf peeking over a darkroom camera with an amber lens" width="160"/>
-</p>
+<div align="center">
+<pre>
+             +
+  ▟▙      ▟▙           ┌──────┐
+  ██      ██           │ )  * │
+ ▄██████████▄          │      │  ┌────────┐
+ █  ●    ●  █          │  /\  │  │   o    │
+ █    ◡◡    █          │ /  \/│  │ ~~~~~~ │  ┌────┐
+ █  ░    ░  █          │/    \│  │~~~~~~~~│  │ ** │
+ ▀██████████▀          └──────┘  └────────┘  └────┘
+═══════════════════════════════════════════════════
+    ╲╱                                     ╲╱
+</pre>
+</div>
 
 <p align="center">
-  <b>A cozy photo darkroom for culling camera raws.</b><br/>
+  <b>A cozy darkroom for culling camera raws.</b><br/>
   <sub>One key per photo · Sorted into real folders · Handed off to Lightroom</sub>
 </p>
 
@@ -15,70 +26,41 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-a8bccc?style=flat-square">
 </p>
 
+After a shoot you have hundreds of raw files and want maybe twenty of them. Lightroom wants everything imported into its catalog, with previews built, before you can make the first decision, and then your decisions live inside that catalog. Shelf opens the card straight away and lets you go through it with one key per photo: keep, favorite, reject. When you sort, it moves the files into plain folders on disk (`KEEPS`, `FAVORITES`, `REJECTS`, `UNSORTED`), so the cull is something you can see in Finder or Explorer and still make sense of in five years without Shelf. Pick your best from the keeps, convert them to DNG if your editor needs it, and open them in Lightroom with one click.
+
 <p align="center">
   <img src="docs/images/screenshots/welcome.png" alt="Shelf welcome screen: the painted elf waving with a lantern, the cull, picks and final steps, and a list of recent shoots" width="760"/>
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/cull-grid.png" alt="Grid of photos being culled, each card marked KEEP, FAVORITE or REJECT" width="380"/>
-  <img src="docs/images/screenshots/lightbox.png"  alt="Full-screen preview with a filmstrip of nearby photos" width="380"/>
+  <img src="docs/images/screenshots/cull-grid.jpg" alt="A card mid-cull: gallery photos marked KEEP, FAVORITE and REJECT, with a collapsed three-frame burst" width="380"/>
+  <img src="docs/images/screenshots/lightbox.jpg" alt="Full-screen preview of a chair under falling fibre-optic light, marked FAVORITE, with a filmstrip below" width="380"/>
 </p>
 
 <p align="center">
-  <img src="docs/images/screenshots/favorites.png" alt="A shoot's Keeps folder with the folder chips and the Convert to DNG and Edit in Lightroom buttons" width="760"/>
+  <img src="docs/images/screenshots/favorites.jpg" alt="A sorted shoot's Favorites folder, with chips for Unsorted, Keeps, Favorites and Rejects and the Edit Favorites in Lightroom button" width="760"/>
 </p>
-
-<div align="center">
-<pre>
- ▟▙      ▟▙
- ██      ██
-▄██████████▄
-█  ●    ●  █
-█    ◡◡    █
-█  ░    ░  █
-▀██████████▀
-</pre>
-<sub><i>the elf, in monospace</i></sub>
-</div>
-
----
-
-## What Shelf is
-
-Shelf is a small desktop app for the part of every shoot that comes before editing: culling.
-
-Plug in a card and start culling; there's no catalog to import into first. Press one key per photo (keep, favorite, reject) and it moves on to the next. Sort, and the photos land in real folders on disk: `KEEPS`, `FAVORITES`, `REJECTS`, `UNSORTED`. Pick your best from the keeps, convert them to DNG if your editor needs it, and open them in Lightroom with one click.
-
-There is no database. Every step is a folder move you can see in Finder or Explorer, so the shoot still makes sense years later without Shelf installed.
-
-Shelf doesn't develop raws. Lightroom, Capture One or darktable does that. Shelf is where 400 shots become 40, and 40 become 8.
-
-It started as one photographer's tool and is shared in case it fits how you work too.
-
----
 
 ## Features
 
-- **One key per decision.** `K` keep, `F` favorite, `X` reject, `U` unmark. Each one moves to the next photo.
-- **Range selection.** Shift-click to select a run of photos, then mark them all at once or move them to another shoot.
-- **Sort to Folders.** Creates a folder for the shoot under your library root with `UNSORTED`, `KEEPS`, `FAVORITES` and `REJECTS` inside. Set the root once with **File → Set Library Root…** (it starts as `~/Pictures/Shelf/`). Inside an existing shoot, Sort files the leftovers into that shoot's folders instead of making a new one.
-- **Shoot folder chips.** A row of chips shows the shoot's folders (Unsorted, Keeps, Favorites, Rejects, Edited) with counts. Click one to open it.
-- **Drag and drop.** Drag photos to reorder the grid (saved per folder; files are never renamed), or drop them on a folder chip to move them on disk with their XMP sidecars. `⌘Z` undoes it.
-- **Stacks.** Photos taken within 5 seconds of each other group into a stack, collapsed by default. `Shift+K/F/X/U` marks a whole burst with one key.
-- **Move to Shoot.** Send a selection to another shoot, new or existing. It arrives in that shoot's `UNSORTED`.
+- **One key per decision.** `K` keep, `F` favorite, `X` reject, `U` unmark. Each one moves to the next photo, so a pass through a card is all keyboard.
+- **Opens the card directly.** Scan for Camera finds the card, or drop any folder on the window. No import step.
+- **Sort to Folders.** Your marks become real folders under your library root (`~/Pictures/Shelf/` unless you choose another with **File → Set Library Root…**). Unmarked photos go to `UNSORTED`, never into the trash.
+- **Bursts stay manageable.** Photos taken within 5 seconds of each other collapse into a stack. `Shift+K/F/X` marks the whole burst with one key; `S` opens it up when you want to choose a frame.
+- **Folder chips.** A row of chips shows the shoot's Unsorted, Keeps, Favorites, Rejects and Edited folders with counts. Click to switch; drag photos onto a chip to move them, XMP sidecars included.
+- **Drag to reorder.** The order is saved per folder. Files are never renamed, so Lightroom and sidecars stay matched.
+- **Undo.** `⌘Z` undoes marks and drag moves, putting files back where they were.
+- **DNG conversion.** [dnglab](https://github.com/dnglab/dnglab) turns CR3, NEF, ARW and other raws into lossless DNG. With Adobe DNG Converter installed, Shelf uses it for the files dnglab can't read, such as Nikon High Efficiency NEFs.
+- **Edit in Lightroom.** Opens your Favorites in Lightroom on macOS. On Windows and Linux it opens the folder for you to drag into your editor.
+- **Move to Shoot.** Send a selection to another shoot. It lands in that shoot's `UNSORTED`.
 - **Empty Rejects.** Moves rejected photos to the system Trash, where you can still get them back.
-- **DNG conversion.** Uses [dnglab](https://github.com/dnglab/dnglab) to turn CR3, NEF, ARW and other raws into lossless DNG. If Adobe DNG Converter is installed, Shelf uses it for files dnglab can't read, such as Nikon High Efficiency NEFs.
-- **Edit in Lightroom.** Opens your Favorites folder in Lightroom on macOS. On Windows and Linux it opens the folder in your file manager so you can drag the photos into your editor.
 - **EXIF sidebar and tags.** Camera, lens and exposure for the current photo, plus keyword tags written to the file.
-- **Rotation.** `⌥←` and `⌥→` rotate through the EXIF orientation, without re-encoding.
-- **Drop a folder to open it.** Drag a folder from Finder or Explorer onto the window. Recent shoots wait on the welcome screen.
+- **Rotation** with `⌥←` and `⌥→`, written to the file's orientation tag without re-encoding.
 - **The elf.** The pixel elf in the corner sparkles on favorites and blinks after rejects. Her painted self greets you, keeps you company while things load, and cheers when a sort is done. 🌟
 
----
+## Installation
 
-## Download
-
-Get the files from **[the latest release](https://github.com/servicedaemon/photography-shElf/releases/latest)**.
+Download from **[the latest release](https://github.com/servicedaemon/photography-shElf/releases/latest)**.
 
 | Platform                         | File                        | Notes             |
 | -------------------------------- | --------------------------- | ----------------- |
@@ -87,209 +69,116 @@ Get the files from **[the latest release](https://github.com/servicedaemon/photo
 | **Linux, any distro (AppImage)** | `Shelf-<version>.AppImage`  | No install needed |
 | **Debian and Ubuntu**            | `shelf_<version>_amd64.deb` | `sudo dpkg -i`    |
 
-Each release also has a `SHA256SUMS.txt`. To check a download, put it in the same folder and run `shasum -a 256 -c SHA256SUMS.txt` (macOS and Linux) or compare against `Get-FileHash <file>` in PowerShell.
+Each release also has a `SHA256SUMS.txt`. To check a download, put it in the same folder and run `shasum -a 256 -c SHA256SUMS.txt` (macOS and Linux), or compare against `Get-FileHash <file>` in PowerShell.
 
-Intel Macs aren't built yet. You can [build from source](#build-from-source) on one in the meantime.
+### macOS
 
-### Installing on macOS
-
-Shelf isn't signed with an Apple Developer ID yet, so macOS stops it the first time you open it. You approve it once and after that it opens normally.
+Shelf isn't signed with an Apple Developer ID yet, so macOS stops it the first time. You approve it once and after that it opens normally.
 
 1. Open the DMG and drag **Shelf** into **Applications**.
 2. Double-click Shelf. macOS says it can't check the app for malicious software. Click **Done**.
-3. Open **System Settings → Privacy & Security**, scroll down to the message about Shelf, and click **Open Anyway**. Confirm with your password or Touch ID.
+3. Open **System Settings → Privacy & Security**, scroll to the message about Shelf, and click **Open Anyway**. Confirm with your password or Touch ID.
    On macOS 13 and 14 you can instead Control-click Shelf in Applications and choose **Open**.
-4. For DNG conversion, install dnglab with [Homebrew](https://brew.sh): `brew install dnglab`. You can skip this; the Convert to DNG button explains what to install when you click it.
+4. Optional, for DNG conversion: `brew install dnglab` with [Homebrew](https://brew.sh).
 
-<details>
-<summary><b>If macOS says "Shelf is damaged and can't be opened"</b></summary>
-
-This comes from the download quarantine flag, not from anything wrong with the app. Open Terminal and run:
-
-```bash
-xattr -cr /Applications/Shelf.app
-```
-
-Then open Shelf again.
-
-</details>
-
-### Installing on Windows
+### Windows
 
 1. Download `Shelf-Setup-<version>.exe` and run it.
-2. Windows SmartScreen may say **"Windows protected your PC."** Click **More info**, then **Run anyway**. The installer isn't code-signed yet, and SmartScreen asks again for each new version.
-3. For DNG conversion, install dnglab with [Chocolatey](https://chocolatey.org) (`choco install dnglab`) or download it from [dnglab releases](https://github.com/dnglab/dnglab/releases) and put it on your PATH.
+2. If SmartScreen says **"Windows protected your PC,"** click **More info**, then **Run anyway**. The installer isn't code-signed yet, so this can happen again with each new version.
+3. Optional, for DNG conversion: `choco install dnglab` with [Chocolatey](https://chocolatey.org), or download it from [dnglab releases](https://github.com/dnglab/dnglab/releases) and put it on your PATH.
 
-On Windows, **Edit in Lightroom** opens the Favorites folder in File Explorer. Drag the photos into Lightroom from there, or use Lightroom's **File → Add Photos**. Settings live in `%APPDATA%\shelf\`.
-
-### Installing on Linux
-
-**AppImage:**
+### Linux
 
 ```bash
 chmod +x Shelf-<version>.AppImage
 ./Shelf-<version>.AppImage
 ```
 
-- A FUSE error means the AppImage runtime is missing: `sudo apt install libfuse2t64` on Ubuntu 24.04 and later, `libfuse2` on older releases.
-- A sandbox error on Ubuntu 24.04 and later comes from its AppArmor rules for unprivileged namespaces. Run with `--no-sandbox`, or install the `.deb` instead.
-
-**Debian and Ubuntu:**
+or
 
 ```bash
 sudo dpkg -i shelf_<version>_amd64.deb
 ```
 
-Then launch Shelf from your applications menu, or run `photography-shelf`.
+then launch Shelf from your applications menu or run `photography-shelf`. For DNG conversion, install dnglab from [its releases](https://github.com/dnglab/dnglab/releases) or with `cargo install dnglab`. The folder picker needs `zenity`, which most GNOME desktops already have.
 
-For DNG conversion, install dnglab from [dnglab releases](https://github.com/dnglab/dnglab/releases) or with `cargo install dnglab`. The folder picker needs `zenity`, which most GNOME desktops already have. **Edit in Lightroom** opens the Favorites folder in your file manager, so you can drag the photos into darktable, RawTherapee or another editor. Settings live in `~/.shelf/`.
+## FAQ
 
----
+**Does Shelf change my photos?**
+It moves them between folders, and writes keyword tags and rotation into their metadata when you ask. It never re-encodes or edits pixels. DNG conversion makes new files and then asks what to do with the originals: **Keep Originals** moves them into an `originals` folder beside the DNGs, and **Remove After Converting** deletes them permanently. If you're not sure, keep them.
+
+**Which cameras and formats work?**
+CR3, CR2, ARW, NEF, RAF, DNG, JPEG and TIFF. Shelf shows the preview embedded in each raw, so it doesn't need to understand your camera's raw format to cull it. DNG conversion depends on dnglab (or Adobe DNG Converter) supporting the camera.
+
+**Where are my marks kept before I sort?**
+In a small file per folder under `~/.shelf/states/` (`%APPDATA%\shelf\states\` on Windows). Nothing is written next to your photos until you sort or move them.
+
+**Does Shelf upload anything?**
+No. It runs a small server on your own computer that only your own machine can reach, and it makes no network requests unless you click a link.
+
+**Why does my Mac or PC warn me when I open it?**
+The builds aren't signed by Apple or Microsoft yet. Signing is planned; until then the steps above get you past the warning once per install.
+
+**Lightroom says "this folder doesn't contain any editable media."**
+Your Lightroom doesn't know your camera's raw format yet, which is common with bodies released in the last year. Use **Convert to DNG** first; Lightroom always opens DNG.
+
+**Convert to DNG says "These NEFs can't become DNGs yet."**
+Newer Nikons (Z5 II, Z6 III, Z8, Z9 and others) can save **High Efficiency** NEFs, which no open-source decoder reads yet. Lightroom (Camera Raw 17.3 or later) opens them directly, so you can skip converting. Or install Adobe's free converter and Shelf will use it on its own: `brew install --cask adobe-dng-converter`. Setting the camera to **Lossless compressed** gives files every converter can read.
+
+**On Windows, thumbnails stay grey.**
+Windows Defender sometimes blocks the metadata tool Shelf unpacks into your temp folder. In **Windows Security → Virus & threat protection → Manage settings → Exclusions**, add `%TEMP%\exiftool-vendored*`, then restart Shelf.
+
+**The window opened off-screen after I unplugged a display.**
+Shelf moves its window back onto a connected screen on the next launch. If it doesn't, quit Shelf and delete `config.json` from `~/.shelf/` (`%APPDATA%\shelf\` on Windows).
+
+**Can I use it with Capture One or darktable?**
+Yes. The folders are ordinary folders, so point any editor at `FAVORITES`. Only the one-click handoff is Lightroom-specific, and only on macOS.
+
+**Is there an Intel Mac version?**
+Not as a download yet. You can [build from source](#build-from-source) on an Intel Mac.
+
+**Is it free?**
+Yes, under the MIT license. Bug reports and pull requests are welcome.
 
 ## Keyboard shortcuts
 
 Press `?` in the app for the full list.
 
-### Marking
-
-| Key          | Action              |
-| ------------ | ------------------- |
-| `K`          | Keep, then next     |
-| `F`          | Favorite, then next |
-| `X`          | Reject, then next   |
-| `U`          | Unmark, then next   |
-| Click        | Toggle keep         |
-| Double-click | Toggle favorite     |
-| `⌘`+Click    | Toggle reject       |
-| Shift+Click  | Select a range      |
-| `⌘Z`         | Undo                |
-
-### Stacks
-
-| Key             | Action                              |
-| --------------- | ----------------------------------- |
-| `S` / `Shift+S` | Expand or collapse one / all stacks |
-| `P`             | Make the focused frame the cover    |
-| `G` / `Shift+G` | Next / previous stack               |
-| `Shift+K/F/X/U` | Mark the whole stack                |
-
-### Viewing
-
-| Key       | Action                         |
-| --------- | ------------------------------ |
-| `← ↑ → ↓` | Move                           |
-| `Space`   | Full-screen preview            |
-| `⌥`+Click | Peek while held                |
-| `⌥←` `⌥→` | Rotate                         |
-| `I`       | EXIF sidebar                   |
-| `Esc`     | Close overlay, clear selection |
-
----
-
-## A shoot, start to finish
-
-1. **Plug in the card** and click **Scan for Camera**, or drop the card's folder on the window.
-2. **Cull.** Go through with `K`, `F` and `X`.
-3. **Sort to Folders.** Name the shoot once. Your marks become `KEEPS`, `FAVORITES` and `REJECTS`, and anything unmarked goes to `UNSORTED`.
-4. **Pick.** Open `KEEPS` from the card that appears after sorting, press `F` on the best ones, and sort again to move them into `FAVORITES`.
-5. **Convert to DNG** if your editor can't read your camera's raws yet.
-6. **Edit Favorites in Lightroom.**
-
-A 400-photo shoot takes about 15 minutes at a comfortable pace.
-
----
+| Key             | Action                                        |
+| --------------- | --------------------------------------------- |
+| `K` `F` `X` `U` | Keep, favorite, reject, unmark                |
+| Shift+Click     | Select a range                                |
+| `⌘Z`            | Undo                                          |
+| `Space`         | Full-screen preview                           |
+| `⌥`+Click       | Peek while held                               |
+| `S` / `Shift+S` | Open or close one / all stacks                |
+| `P`             | Make the focused frame the cover of its stack |
+| `G` / `Shift+G` | Next / previous stack                         |
+| `⌥←` `⌥→`       | Rotate                                        |
+| `I`             | EXIF sidebar                                  |
+| `Esc`           | Close, or clear the selection                 |
 
 ## Build from source
 
-You need [Node.js](https://nodejs.org) 22 or newer. dnglab is optional (see above).
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 git clone https://github.com/servicedaemon/photography-shElf.git
 cd photography-shElf
 npm install
-
-# Run in development, with hot reload
-npm run electron:dev
-
-# Build an installer for this machine (DMG, NSIS or AppImage)
-npm run electron:build
+npm run electron:dev     # run with hot reload
+npm run electron:build   # build an installer for this machine into dist-electron/
 ```
 
-Installers land in `dist-electron/`. The first build downloads Electron (about 100 MB).
-
-`npm test` runs the Playwright end-to-end tests and `node --test server/test/*.test.js` runs the server tests. `npm run lint` checks ESLint and Prettier.
-
----
-
-## Design
-
-The look is a darkroom crossed with a pixel workshop: deep black with an amber safelight accent, Archivo Narrow for display type and JetBrains Mono for everything else, hairline borders, tabular numbers, and the elf (blue face, gold ears) reacting to what you do.
-
-Your filesystem is the database. A photographer opening the folder tree in five years can follow what happened without Shelf.
-
-## Tech stack
-
-- **Frontend:** Vite 6 and vanilla JavaScript modules, no framework
-- **Backend:** Express 5, run as a child process of the app
-- **Desktop shell:** Electron 45, packaged with electron-builder
-- **Images:** `sharp` for thumbnails, `exiftool-vendored` for metadata, the `dnglab` CLI for DNG
-- **Tests:** Playwright end to end, `node:test` for the server
-
----
-
-## Troubleshooting
-
-### Convert to DNG says dnglab is missing
-
-Install it with `brew install dnglab` (macOS), `choco install dnglab` (Windows) or from [dnglab releases](https://github.com/dnglab/dnglab/releases). On macOS Shelf looks in `/opt/homebrew/bin` and `/usr/local/bin`.
-
-### "These NEFs can't become DNGs yet" (Nikon High Efficiency NEFs)
-
-Newer Nikons (Z5 II, Z6 III, Z8, Z9 and others) can save **High Efficiency** or **High Efficiency\*** NEFs. No open-source tool can decode that format yet, dnglab included. You have two options:
-
-- Skip converting. Lightroom (Camera Raw 17.3 and later, Lightroom 8.3 and later) opens these NEFs directly.
-- Install Adobe's free converter and Shelf will use it automatically:
-
-```bash
-brew install --cask adobe-dng-converter
-```
-
-For future shoots, setting the camera to **Lossless compressed** NEF gives files every converter can read.
-
-### Lightroom says "this folder doesn't contain any editable media"
-
-Your Lightroom version doesn't know your camera's raw format yet. This is common with bodies released in the last year. Use **Convert to DNG** first; Lightroom always opens DNG.
-
-### (Windows) Thumbnails never load
-
-`exiftool-vendored` unpacks a bundled executable into your temp folder the first time it runs, and Windows Defender sometimes blocks that. If photos stay as grey placeholders:
-
-1. Open **Windows Security → Virus & threat protection → Manage settings → Exclusions**.
-2. Add an exclusion for `%TEMP%\exiftool-vendored*`, or for the folder Defender quarantined.
-3. Restart Shelf.
-
-### The window opens off-screen after a display change
-
-Shelf checks saved window positions against your current displays and moves the window onto your main screen. If it still opens somewhere you can't see, quit Shelf and delete `config.json` from the settings folder listed for your platform above.
-
----
+`node --test server/test/*.test.js` runs the server tests and `npm run lint` checks ESLint and Prettier. Under the hood: Vite and plain JavaScript modules for the interface, an Express server for files and metadata (`sharp`, `exiftool-vendored`), and Electron 45 around both. Releases are described in [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Contributing
 
-Issues and pull requests are welcome. Especially useful:
+Issues and pull requests are welcome. Especially useful: bug reports with your OS, camera model and Shelf version; raw formats that don't load; slowness on shoots of 2,000 photos and up; and interface polish.
 
-- Bug reports with your OS, camera model and Shelf version
-- Raw formats or cameras that don't load
-- Slowness on large shoots (2,000 photos and up)
-- UI polish
-
----
-
-## License
+## License and credits
 
 [MIT](LICENSE). Use it however you like; keep the notice.
-
-## Credits
 
 - Design, icon, workflow and the elf: [Ava Bellpepper](https://github.com/servicedaemon)
 - Engineering collaboration: Claude (Anthropic)
