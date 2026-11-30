@@ -18,15 +18,15 @@ permissions:
 jobs:
   build-macos:
     name: Build macOS (arm64)
-    runs-on: macos-14
+    runs-on: macos-latest # Apple Silicon; pinned labels (macos-14) get retired
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -44,7 +44,7 @@ jobs:
         run: npx electron-builder --mac --arm64 --publish never
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shelf-macos-arm64
           path: |
@@ -58,12 +58,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -81,7 +81,7 @@ jobs:
         run: npx electron-builder --win --x64 --publish never
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shelf-windows-x64
           path: |
@@ -95,12 +95,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install Linux packaging deps
@@ -122,7 +122,7 @@ jobs:
         run: npx electron-builder --linux --x64 --publish never
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shelf-linux-x64
           path: |
@@ -140,12 +140,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
       - name: List artifacts
         run: find artifacts -type f
+
+      # One SHA256SUMS.txt per release so people (and Homebrew/Scoop/winget
+      # manifests) can check a download: `shasum -a 256 -c SHA256SUMS.txt`
+      # in the folder the files were saved to.
+      - name: Write checksums
+        run: |
+          find artifacts -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' \) \
+            -exec sha256sum {} + | sed -E 's#  .*/#  #' | sort -k2 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Resolve release tag
         id: tag
@@ -161,7 +170,7 @@ jobs:
           fi
 
       - name: Create or update GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4, pinned: third-party action with write access
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           draft: true
@@ -173,3 +182,4 @@ jobs:
             artifacts/**/*.exe.blockmap
             artifacts/**/*.AppImage
             artifacts/**/*.deb
+            SHA256SUMS.txt
