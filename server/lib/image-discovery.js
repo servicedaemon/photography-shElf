@@ -12,8 +12,9 @@
 
 import fs from 'fs';
 import path from 'path';
+import { IMAGE_RE } from './formats.js';
 
-export const IMAGE_RE = /\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
+export { IMAGE_RE };
 
 // Skip Apple's volume metadata trees — they never contain photos and
 // walking them on a 64GB card adds noticeable scan latency.

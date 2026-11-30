@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { IMAGE_RE } from './formats.js';
 
 // Flat sort-output pattern: "Keeps - 04-2026 - Name/" etc.
 const KEEPS_DATED_RE = /^Keeps\s*-\s*\d{2}-\d{4}\s*-\s*.+$/i;
@@ -27,8 +28,6 @@ export function normalizeSubfolderRole(rawName) {
   }
   return null;
 }
-
-const IMAGE_RE = /\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
 
 // Manual basename that handles both / and \ separators.
 function basenameAnySep(p) {

@@ -2,8 +2,7 @@
 
 import { app, ipcMain, dialog, Notification, shell } from 'electron';
 import fs from 'fs';
-
-const IMAGE_EXT = /\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
+import { IMAGE_RE as IMAGE_EXT } from '../server/lib/formats.js';
 
 // Since Electron 43 the open dialog starts in Downloads unless told
 // otherwise, and the OS no longer remembers the last folder. Remember it here,

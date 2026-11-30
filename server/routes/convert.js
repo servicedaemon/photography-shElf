@@ -5,12 +5,11 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { exiftool } from 'exiftool-vendored';
 import { invalidateCache } from '../lib/thumbnails.js';
+import { RAW_RE as RAW_EXTENSIONS } from '../lib/formats.js';
 
 const execFileAsync = promisify(execFile);
 
 export const convertRoutes = Router();
-
-const RAW_EXTENSIONS = /\.(cr3|cr2|arw|nef|raf)$/i;
 
 function dnglabCandidates() {
   const list = [

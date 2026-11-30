@@ -1,4 +1,6 @@
-export const VALID_FILENAME = /^[\w][\w. -]*\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
+import { VALID_FILENAME } from './formats.js';
+
+export { VALID_FILENAME };
 
 export function validateFilename(f) {
   return VALID_FILENAME.test(f) && !f.includes('..');
