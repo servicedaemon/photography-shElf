@@ -1,6 +1,6 @@
 // Electron main process — spawns server, creates window, wires menu + IPC.
 
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import getPort from 'get-port';
@@ -15,7 +15,11 @@ const isDev = !app.isPackaged;
 let mainWindow = null;
 let serverPort = null;
 
-async function createWindow() {
+// Runs once per app launch. On macOS the app outlives its window, so the
+// server and IPC handlers must not be tied to window creation: reopening
+// from the Dock used to spawn a second server (orphaned on quit) and throw
+// on the duplicate ipcMain.handle registration.
+async function startBackend() {
   if (isDev) {
     // In dev, the existing npm run dev starts Express on env PORT (pm assigns 23714)
     serverPort = parseInt(process.env.SHELF_SERVER_PORT || '23714');
@@ -28,7 +32,10 @@ async function createWindow() {
     const distPath = asarDistPath.replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked');
     await startServer({ port: serverPort, distPath });
   }
+  registerIpc(() => mainWindow);
+}
 
+async function createWindow() {
   const bounds = await loadBounds(serverPort);
 
   mainWindow = new BrowserWindow({
@@ -65,11 +72,36 @@ async function createWindow() {
     mainWindow = null;
   });
 
-  registerIpc(() => mainWindow);
   await buildMenu({ mainWindow, isDev, serverPort });
 }
 
-app.whenReady().then(createWindow);
+// One window at a time: 'activate' can fire while the first window is still
+// being created (createWindow awaits before the BrowserWindow exists).
+let windowPending = null;
+function ensureWindow() {
+  if (mainWindow) return Promise.resolve();
+  windowPending ??= createWindow().finally(() => {
+    windowPending = null;
+  });
+  return windowPending;
+}
+
+// If the server can't start, say so and quit instead of idling windowless.
+let backendFailed = false;
+const backendReady = app
+  .whenReady()
+  .then(startBackend)
+  .catch((err) => {
+    backendFailed = true;
+    dialog.showErrorBox(
+      'Shelf could not start',
+      `The photo server failed to start: ${err.message}`,
+    );
+    app.quit();
+  });
+backendReady.then(() => {
+  if (!backendFailed) ensureWindow();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -79,7 +111,9 @@ app.on('window-all-closed', () => {
 });
 
 app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  backendReady.then(() => {
+    if (!backendFailed && BrowserWindow.getAllWindows().length === 0) ensureWindow();
+  });
 });
 
 app.on('before-quit', () => {

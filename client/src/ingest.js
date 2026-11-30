@@ -38,9 +38,11 @@ export function initIngest(handleFolderDropped) {
       if (entry && entry.isDirectory) {
         // Get the absolute path from the file
         const file = item.getAsFile();
-        if (file && file.path) {
-          // Electron provides file.path; in browser we only have the name
-          onFolderDropped(file.path);
+        // Desktop app: the preload bridge resolves the real path (File.path
+        // was removed in Electron 32). A plain browser only has the name.
+        const droppedPath = file && window.shelf?.getPathForFile?.(file);
+        if (droppedPath) {
+          onFolderDropped(droppedPath);
           return;
         }
         // Fallback: ask user to use Select Directory (browser restriction)
