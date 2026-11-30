@@ -111,6 +111,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('shelf:open-naming-scheme', () => {
     showNamingSchemeModal();
   });
+
+  // Init awaits the theme fetch above, so the page's load event can fire
+  // before these listeners exist. The main process waits for this flag
+  // before sending menu events to a window it just opened.
+  window.__shelfReady = true;
+  window.dispatchEvent(new Event('shelf:ready'));
 });
 
 // Render a naming-scheme template by substituting date tokens.

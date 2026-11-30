@@ -6,22 +6,25 @@ import fs from 'fs';
 const IMAGE_EXT = /\.(cr3|cr2|arw|nef|raf|dng|jpg|jpeg|tif|tiff)$/i;
 
 // Since Electron 43 the open dialog starts in Downloads unless told
-// otherwise, and the OS no longer remembers the last folder. Remember it here.
+// otherwise, and the OS no longer remembers the last folder. Remember it here,
+// shared by the in-app picker and File > Open Folder.
 let lastPickedDir = null;
+
+export async function pickPhotoFolder(win, title) {
+  const result = await dialog.showOpenDialog(win, {
+    properties: ['openDirectory'],
+    title,
+    defaultPath: lastPickedDir ?? app.getPath('pictures'),
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  lastPickedDir = result.filePaths[0];
+  return lastPickedDir;
+}
 
 export function registerIpc(getMainWindow) {
   ipcMain.handle('shelf:pick-folder', async () => {
-    const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win, {
-      properties: ['openDirectory'],
-      title: 'Select a photo folder',
-      defaultPath: lastPickedDir ?? app.getPath('pictures'),
-    });
-    if (result.canceled || result.filePaths.length === 0) {
-      return { path: null, cancelled: true };
-    }
-    lastPickedDir = result.filePaths[0];
-    return { path: result.filePaths[0] };
+    const picked = await pickPhotoFolder(getMainWindow(), 'Select a photo folder');
+    return picked ? { path: picked } : { path: null, cancelled: true };
   });
 
   ipcMain.handle('shelf:notification', async (_evt, { title, body }) => {
