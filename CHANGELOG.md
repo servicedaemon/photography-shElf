@@ -3,7 +3,7 @@
 All notable changes to Shelf will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [1.6.1] — unreleased
+## [1.6.1] — 2026-11-30
 
 Fixes found while preparing Shelf's first public posts.
 
