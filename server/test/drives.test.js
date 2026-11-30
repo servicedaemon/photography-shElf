@@ -87,7 +87,7 @@ test('listDcimImageDirs: empty DCIM → empty array', () => {
 // before 1.6.1 Shelf only looked in /media/<user> and /mnt there.
 
 test('linuxCardRoots: covers Debian/Ubuntu, udisks2 distros and manual mounts', () => {
-  assert.deepEqual(linuxCardRoots('ava'), ['/media/ava', '/run/media/ava', '/mnt']);
+  assert.deepEqual(linuxCardRoots('someone'), ['/media/someone', '/run/media/someone', '/mnt']);
 });
 
 test('linuxCardRoots: without a user name, only /mnt', () => {
