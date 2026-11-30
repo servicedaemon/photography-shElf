@@ -85,7 +85,15 @@ function stateFileFor(source) {
   return path.join(STATE_DIR, `${keyFor(source)}.json`);
 }
 
+// The latest marks for each folder, kept in memory. Disk writes are
+// debounced, so reading the file back would miss a mark made a moment ago:
+// quick K/F/X presses reach the server as several requests within
+// milliseconds, and each read-modify-write would drop the one before it.
+// Reads come from here first; the file is only read the first time.
+const stateCache = new Map();
+
 export function getState(source) {
+  if (stateCache.has(source)) return { ...stateCache.get(source) };
   let file = stateFileFor(source);
   // Marks made before 1.6 live under the old truncated key. Read them
   // until this folder's first write moves it to its own file. Entries for
@@ -106,6 +114,8 @@ const writePending = new Map();
 
 export function setState(source, state) {
   const file = stateFileFor(source);
+  const snapshot = { ...state };
+  stateCache.set(source, snapshot);
 
   // Clear any pending write for this source
   if (writePending.has(source)) {
@@ -116,14 +126,14 @@ export function setState(source, state) {
   writePending.set(
     source,
     setTimeout(() => {
-      atomicWrite(file, JSON.stringify(state, null, 2));
+      atomicWrite(file, JSON.stringify(snapshot, null, 2));
       writePending.delete(source);
     }, 100),
   );
 
   // Also write immediately for first call (ensures no data loss on crash)
   if (!writePending.has(source + '_initial')) {
-    atomicWrite(file, JSON.stringify(state, null, 2));
+    atomicWrite(file, JSON.stringify(snapshot, null, 2));
     writePending.set(source + '_initial', true);
     setTimeout(() => writePending.delete(source + '_initial'), 200);
   }
