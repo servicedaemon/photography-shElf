@@ -3,9 +3,19 @@
 All notable changes to Shelf will be documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [1.6.0] — 2026-10-11
+## [1.6.0] — unreleased
 
-Drag and drop, a real fix for Nikon High Efficiency NEFs, and the painted elf.
+Drag and drop, a real fix for Nikon High Efficiency NEFs, the painted elf, and a current Electron for the first public-facing release in months.
+
+### Release preparation (2026-11-29)
+
+- **Dropping a folder on the window now works in the desktop app.** It read `File.path`, which Electron removed before Shelf's first build, so drops fell through to the browser-only message. The preload bridge now uses `webUtils.getPathForFile`.
+- **Closing the window and clicking the Dock icon no longer starts a second server.** The first one used to survive quitting. The server and IPC handlers now start once per launch, and a failed server start shows an error instead of leaving the app windowless.
+- **Electron 33 → 45** (electron-builder 25 → 26). Electron 33 no longer gets security fixes. **macOS 13 Ventura is now the minimum.** Folder pickers open in Pictures, then remember the last folder (newer Electron starts them in Downloads). The window background matches the app, so launch no longer flashes a lighter color.
+- **Release workflow** moved to current GitHub runners (`macos-14` was retired) and Node 24, and now attaches a `SHA256SUMS.txt` to each release.
+- **README** rewritten for 1.6.0: current install steps for macOS 15 and later (Privacy & Security → Open Anyway), the workflow as it is since 1.4.1, Linux settings path and command name, checksums.
+- `package.json` gains author, license, repository and bug-tracker fields; `npm run electron:dev` finds the dev server without the local port manager.
+- Test fixtures, a comment and old planning docs no longer carry real shoot names or home-folder paths.
 
 ### Added
 

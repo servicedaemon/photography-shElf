@@ -42,7 +42,7 @@ async function createWindow() {
   mainWindow = new BrowserWindow({
     ...bounds,
     title: 'Shelf',
-    backgroundColor: '#1e1e2e',
+    backgroundColor: '#0a0a0c', // --bg in client/styles/base.css, so launch doesn't flash a lighter color
     icon: path.join(__dirname, 'icon', 'source.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
